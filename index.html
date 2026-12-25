@@ -1442,7 +1442,7 @@
     // UBAH IS_PREVIEW KE false JIKA AKAN DI-DEPLOY KE BLOGGER
     // =========================================================================
     const IS_PREVIEW = false; // Set default true untuk Canvas
-    const GAS_URL = "https://script.google.com/macros/s/AKfycby8Zj2QvNy1Q4lX4P66kBC3HbnAOiZfXPuzhM322ojbuyUlLI2KTjq3nwll1n_Sndtb/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycby4dCEeFv5P2kKGwllrB8jyaKXCC8zoSDgwWYtweMen5UVFGGx0QLRPDB5yVDLQQd8fKg/exec";
     const MAX_FILES_PER_PERIOD = 31;
     const STORAGE_KEY = "sts_bapenda_gorontalo_v2";
 
@@ -2313,14 +2313,14 @@
       setTxt('scanner-quota-pill', `Terpakai: PKB ${pkbCountMonth}/${MAX_FILES_PER_PERIOD} | BBNKB ${bbnCountMonth}/${MAX_FILES_PER_PERIOD}`);
 
       renderDashboardCharts(allPeriodRecs, pkbPokok, pkbDenda, bbnPokok, bbnDenda);
-      renderDashboardHighlights(activeRecs);
+      renderDashboardHighlights(allPeriodRecs);
       renderDashboardRegionalSection();
     }
 
     function renderDashboardCharts(recs, pkbPokok, pkbDenda, bbnPokok, bbnDenda) {
       if (typeof Chart === 'undefined') return;
 
-      // 1. Line Chart Tren Harian
+      // 1. Line Chart Tren Penerimaan Harian
       const lineCanvas = document.getElementById('trendLineChart');
       if (lineCanvas) {
         const dates = Array.from(new Set(recs.map(r => r.tanggal))).sort();
@@ -2341,24 +2341,24 @@
             labels,
             datasets: [
               {
-                label: 'PKB (Juta Rp)',
+                label: 'PKB (Jt)',
                 data: pkbData,
                 borderColor: '#12A9D2',
                 backgroundColor: 'rgba(18, 169, 210, 0.12)',
-                borderWidth: 2.5,
-                tension: 0.35,
                 fill: true,
-                pointRadius: 3
+                tension: 0.35,
+                pointRadius: 3.5,
+                pointBackgroundColor: '#12A9D2'
               },
               {
-                label: 'BBNKB (Juta Rp)',
+                label: 'BBNKB (Jt)',
                 data: bbnData,
                 borderColor: '#24C67E',
                 backgroundColor: 'rgba(36, 198, 126, 0.12)',
-                borderWidth: 2.5,
-                tension: 0.35,
                 fill: true,
-                pointRadius: 3
+                tension: 0.35,
+                pointRadius: 3.5,
+                pointBackgroundColor: '#24C67E'
               }
             ]
           },
@@ -2374,7 +2374,7 @@
         });
       }
 
-      // 2. Bar Chart Komposisi Pokok vs Denda
+      // 2. Bar Chart Komposisi Pokok vs Denda (Dual Y-Axis agar batang Denda tampil jelas)
       const barCanvas = document.getElementById('compositionBarChart');
       if (barCanvas) {
         if (state.charts.bar) state.charts.bar.destroy();
@@ -2387,22 +2387,50 @@
                 label: 'Pokok (Jt)',
                 data: [Number((pkbPokok / 1e6).toFixed(2)), Number((bbnPokok / 1e6).toFixed(2))],
                 backgroundColor: '#12A9D2',
-                borderRadius: 8
+                borderRadius: 8,
+                yAxisID: 'yPokok'
               },
               {
                 label: 'Denda (Jt)',
                 data: [Number((pkbDenda / 1e6).toFixed(2)), Number((bbnDenda / 1e6).toFixed(2))],
                 backgroundColor: '#F8A33E',
-                borderRadius: 8
+                borderRadius: 8,
+                yAxisID: 'yDenda'
               }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const isDenda = ctx.dataset.yAxisID === 'yDenda';
+                    const rawVal = ctx.dataIndex === 0
+                      ? (isDenda ? pkbDenda : pkbPokok)
+                      : (isDenda ? bbnDenda : bbnPokok);
+                    return `${ctx.dataset.label}: Rp ${formatNum(rawVal)}`;
+                  }
+                }
+              }
+            },
             scales: {
-              y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 10 } } },
+              yPokok: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                grid: { color: '#F1F5F9' },
+                ticks: { font: { size: 10 }, color: '#0C8DB3', callback: v => v + ' Jt' }
+              },
+              yDenda: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                grid: { drawOnChartArea: false },
+                ticks: { font: { size: 10 }, color: '#D97706', callback: v => v + ' Jt' }
+              },
               x: { grid: { display: false }, ticks: { font: { size: 11, weight: 'bold' } } }
             }
           }
@@ -2418,41 +2446,101 @@
         return;
       }
 
-      const byDate = {};
-      recs.forEach(r => {
-        if (!byDate[r.tanggal]) byDate[r.tanggal] = { tanggal: r.tanggal, total: 0, count: 0 };
-        byDate[r.tanggal].total += r.total;
-        byDate[r.tanggal].count += 1;
-      });
-      const dailyList = Object.values(byDate).sort((a, b) => b.total - a.total);
-      const highest = dailyList[0];
-      const lowest = dailyList[dailyList.length - 1];
-      const latest = recs[recs.length - 1];
+      // Helper agregasi harian per kategori (PKB / BBNKB) untuk mencari Tertinggi & Terendah
+      const getHighLowByJenis = (jenis) => {
+        const map = {};
+        recs.filter(r => r.jenis === jenis).forEach(r => {
+          if (!map[r.tanggal]) map[r.tanggal] = { tanggal: r.tanggal, total: 0 };
+          map[r.tanggal].total += r.total;
+        });
+        const list = Object.values(map).sort((a, b) => b.total - a.total);
+        return {
+          high: list.length ? list[0] : null,
+          low: list.length ? list[list.length - 1] : null
+        };
+      };
+
+      const pkbHL = getHighLowByJenis('PKB');
+      const bbnHL = getHighLowByJenis('BBNKB');
+
+      // Transaksi Terakhir: ambil tanggal terbaru & hitung total penerimaan PKB + BBNKB pada tanggal tersebut
+      const sortedDates = Array.from(new Set(recs.map(r => r.tanggal).filter(Boolean))).sort();
+      const latestDate = sortedDates.length ? sortedDates[sortedDates.length - 1] : '';
+      const latestRecs = recs.filter(r => r.tanggal === latestDate);
+      const latestPKB = latestRecs.filter(r => r.jenis === 'PKB').reduce((s, r) => s + r.total, 0);
+      const latestBBN = latestRecs.filter(r => r.jenis === 'BBNKB').reduce((s, r) => s + r.total, 0);
+      const latestTotal = latestPKB + latestBBN;
 
       box.innerHTML = `
-        <div class="rounded-2xl p-4 bg-[#E6F7FC]/70 border border-[#D4EFF7]">
+        <!-- Kartu 1: Penerimaan PKB Tertinggi & Terendah -->
+        <div class="rounded-2xl p-4 bg-[#E6F7FC]/75 border border-[#D4EFF7] flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase text-[#0C8DB3]">Penerimaan Tertinggi</span>
-            <i data-lucide="trending-up" class="w-4 h-4 text-[#12A9D2]"></i>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0C8DB3]">Penerimaan PKB</span>
+            <i data-lucide="car" class="w-4 h-4 text-[#12A9D2]"></i>
           </div>
-          <div class="text-base font-extrabold text-[#1E293B] tabular-nums mt-1.5">Rp ${formatNum(highest.total)}</div>
-          <div class="text-[11px] text-[#64748B] mt-1">${formatDateFullID(highest.tanggal)}</div>
+          <div class="space-y-2 tabular-nums">
+            <div class="bg-white/80 rounded-xl p-2.5 border border-[#D4EFF7]/80">
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span class="text-emerald-600 flex items-center gap-1"><i data-lucide="trending-up" class="w-3 h-3"></i>Tertinggi</span>
+                <span class="text-[#64748B]">${pkbHL.high ? formatDateFullID(pkbHL.high.tanggal) : '-'}</span>
+              </div>
+              <div class="text-sm font-extrabold text-[#1E293B] mt-0.5">${pkbHL.high ? 'Rp ' + formatNum(pkbHL.high.total) : 'Rp 0'}</div>
+            </div>
+            <div class="bg-white/80 rounded-xl p-2.5 border border-[#D4EFF7]/80">
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span class="text-amber-600 flex items-center gap-1"><i data-lucide="trending-down" class="w-3 h-3"></i>Terendah</span>
+                <span class="text-[#64748B]">${pkbHL.low ? formatDateFullID(pkbHL.low.tanggal) : '-'}</span>
+              </div>
+              <div class="text-sm font-extrabold text-[#1E293B] mt-0.5">${pkbHL.low ? 'Rp ' + formatNum(pkbHL.low.total) : 'Rp 0'}</div>
+            </div>
+          </div>
         </div>
-        <div class="rounded-2xl p-4 bg-[#FFF7ED] border border-amber-100">
+
+        <!-- Kartu 2: Penerimaan BBNKB Tertinggi & Terendah -->
+        <div class="rounded-2xl p-4 bg-[#E8F8F2]/80 border border-emerald-100 flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase text-amber-700">Penerimaan Terendah</span>
-            <i data-lucide="trending-down" class="w-4 h-4 text-amber-500"></i>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#15803D]">Penerimaan BBNKB</span>
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#24C67E]"></i>
           </div>
-          <div class="text-base font-extrabold text-[#1E293B] tabular-nums mt-1.5">Rp ${formatNum(lowest.total)}</div>
-          <div class="text-[11px] text-[#64748B] mt-1">${formatDateFullID(lowest.tanggal)}</div>
+          <div class="space-y-2 tabular-nums">
+            <div class="bg-white/80 rounded-xl p-2.5 border border-emerald-100">
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span class="text-emerald-600 flex items-center gap-1"><i data-lucide="trending-up" class="w-3 h-3"></i>Tertinggi</span>
+                <span class="text-[#64748B]">${bbnHL.high ? formatDateFullID(bbnHL.high.tanggal) : '-'}</span>
+              </div>
+              <div class="text-sm font-extrabold text-[#1E293B] mt-0.5">${bbnHL.high ? 'Rp ' + formatNum(bbnHL.high.total) : 'Rp 0'}</div>
+            </div>
+            <div class="bg-white/80 rounded-xl p-2.5 border border-emerald-100">
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span class="text-amber-600 flex items-center gap-1"><i data-lucide="trending-down" class="w-3 h-3"></i>Terendah</span>
+                <span class="text-[#64748B]">${bbnHL.low ? formatDateFullID(bbnHL.low.tanggal) : '-'}</span>
+              </div>
+              <div class="text-sm font-extrabold text-[#1E293B] mt-0.5">${bbnHL.low ? 'Rp ' + formatNum(bbnHL.low.total) : 'Rp 0'}</div>
+            </div>
+          </div>
         </div>
-        <div class="rounded-2xl p-4 bg-[#E8F8F2] border border-emerald-100">
+
+        <!-- Kartu 3: Transaksi Terakhir Total Penerimaan PKB & BBNKB -->
+        <div class="rounded-2xl p-4 bg-[#FFF7ED] border border-amber-100 flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase text-[#15803D]">Transaksi Terakhir</span>
-            <i data-lucide="clock" class="w-4 h-4 text-[#24C67E]"></i>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Transaksi Terakhir</span>
+            <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
           </div>
-          <div class="text-base font-extrabold text-[#1E293B] tabular-nums mt-1.5">Rp ${formatNum(latest.total)}</div>
-          <div class="text-[11px] text-[#64748B] mt-1">${latest.jenis} • ${formatDateFullID(latest.tanggal)}</div>
+          <div class="tabular-nums">
+            <div class="text-[10px] font-semibold text-[#64748B]">Total Penerimaan PKB &amp; BBNKB</div>
+            <div class="text-base sm:text-lg font-extrabold text-[#1E293B] mt-0.5">Rp ${formatNum(latestTotal)}</div>
+            <div class="text-[11px] font-bold text-amber-700 mt-0.5">${latestDate ? formatDateFullID(latestDate) : '-'}</div>
+          </div>
+          <div class="pt-2 border-t border-amber-200/70 space-y-1 text-[11px] tabular-nums">
+            <div class="flex items-center justify-between">
+              <span class="text-[#64748B] font-medium">PKB</span>
+              <span class="font-bold text-[#0C8DB3]">Rp ${formatNum(latestPKB)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[#64748B] font-medium">BBNKB</span>
+              <span class="font-bold text-[#15803D]">Rp ${formatNum(latestBBN)}</span>
+            </div>
+          </div>
         </div>
       `;
     }
