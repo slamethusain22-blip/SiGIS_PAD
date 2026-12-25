@@ -334,7 +334,21 @@
           <header class="sticky top-0 z-30 bg-[#F7F9FC]/95 backdrop-blur-md px-4 sm:px-6 pt-4 pb-3 space-y-3 border-b border-slate-200/50">
             <!-- Row 1: Title & Profile -->
             <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <!-- Logo Resmi Bapenda Provinsi Gorontalo -->
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white border border-slate-200/80 p-1.5 flex items-center justify-center shadow-sm shrink-0">
+                  <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bapenda Provinsi Gorontalo">
+                    <circle cx="60" cy="40" r="24" fill="none" stroke="#FFFFFF" stroke-width="12"/>
+                    <circle cx="38" cy="74" r="24" fill="none" stroke="#FFFFFF" stroke-width="12"/>
+                    <circle cx="82" cy="74" r="24" fill="none" stroke="#FFFFFF" stroke-width="12"/>
+                    <circle cx="60" cy="40" r="24" fill="none" stroke="#223B82" stroke-width="8.5"/>
+                    <circle cx="38" cy="74" r="24" fill="none" stroke="#0A8742" stroke-width="8.5"/>
+                    <circle cx="82" cy="74" r="24" fill="none" stroke="#C59B1B" stroke-width="8.5"/>
+                    <path d="M60 36 L77 65 L67 64 C66 80 61 93 50 100 C55 88 55 76 53 64 L43 65 Z" fill="#C59B1B" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M60 38 L75 63.5 L65.5 62.5 C64.5 76 61 87 53 95 L60 38 Z" fill="#223B82" opacity="0.88"/>
+                    <path d="M60 48 L64 54 L60 60 L56 54 Z M60 63 L63 68 L60 73 L57 68 Z" fill="#FDE047"/>
+                  </svg>
+                </div>
                 <div class="truncate">
                   <h2 id="page-title" class="text-lg sm:text-xl font-extrabold text-[#12A9D2] tracking-tight truncate">Selamat Datang SiGIS-PAD</h2>
                   <p class="text-[10px] text-[#64748B] truncate">Sistem Informasi Gerakan Intensifikasi dan Sinergi Pendapatan Asli Daerah</p>
@@ -735,9 +749,9 @@
             <!-- MODE A: UPLOAD BATCH PDF / FOTO -->
             <div id="scanner-mode-batch" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div class="lg:col-span-7 bg-white rounded-3xl p-6 shadow-soft border border-slate-100">
+                <input type="file" id="batch-file-input" multiple accept=".pdf,image/*" class="hidden" />
                 <div id="dropzone"
                   class="border-2 border-dashed border-slate-300 hover:border-[#4B5FFA] bg-[#F8FAFC] hover:bg-[#EEF2FF]/50 rounded-2xl p-8 text-center transition-all cursor-pointer">
-                  <input type="file" id="batch-file-input" multiple accept=".pdf,image/*" class="hidden" />
                   <div class="w-14 h-14 mx-auto rounded-2xl bg-[#EEF2FF] text-[#4B5FFA] flex items-center justify-center mb-3">
                     <i data-lucide="upload-cloud" class="w-7 h-7"></i>
                   </div>
@@ -760,6 +774,15 @@
                     <div id="batch-progress-bar" class="h-full bg-gradient-to-r from-[#4B5FFA] to-[#0EA5E9] rounded-full transition-all duration-300" style="width: 0%"></div>
                   </div>
                   <p id="batch-progress-detail" class="text-[11px] text-[#94A3B8] mt-2 truncate"></p>
+                </div>
+
+                <!-- HASIL SCAN OTOMATIS LANGSUNG DI BAWAH PROGRESS BAR -->
+                <div id="batch-live-results" class="hidden mt-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#111827]">Hasil Pembacaan Sesi Ini</span>
+                    <button type="button" onclick="clearSessionLog()" class="text-[11px] font-bold text-rose-500 hover:underline">Bersihkan Log</button>
+                  </div>
+                  <div id="batch-live-results-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
                 </div>
               </div>
 
@@ -1489,7 +1512,7 @@
     // KONFIGURASI APLIKASI (UBAH IS_PREVIEW = false & TEMPEL GAS_URL SAAT DEPLOY KE BLOGGER)
     // =========================================================================
     const IS_PREVIEW = false;
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbwi6UTtdwCAzwsPJbO9oOOGw-12BxrKPDBkVAAY1MvZw3i7_VWd7kFV6B8OQ8sSNstm2g/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwNyK2M6p68kHidICeNV0YPSoJqT0MOheTb4Mpe6odhmi1iyfhsbWDFfM4EnF1ZglYaVA/exec";
     const MAX_FILES_PER_PERIOD = 31;
     const RUNNING_YEAR = '2026';
     const STORAGE_KEY = 'sigis_pad_bapenda_gorontalo_v1';
@@ -2447,7 +2470,7 @@
         });
       }
 
-      // 2. Bar Chart Komposisi Pokok vs Denda (Dual Y-Axis agar batang Denda tampil jelas)
+      // 2. Bar Chart Komposisi Pokok vs Denda (Sumbu Y Tunggal Proporsional agar Pokok selalu lebih tinggi dari Denda)
       const barCanvas = document.getElementById('compositionBarChart');
       if (barCanvas) {
         if (state.charts.bar) state.charts.bar.destroy();
@@ -2461,14 +2484,14 @@
                 data: [Number((pkbPokok / 1e6).toFixed(2)), Number((bbnPokok / 1e6).toFixed(2))],
                 backgroundColor: '#12A9D2',
                 borderRadius: 8,
-                yAxisID: 'yPokok'
+                minBarLength: 6
               },
               {
                 label: 'Denda (Jt)',
                 data: [Number((pkbDenda / 1e6).toFixed(2)), Number((bbnDenda / 1e6).toFixed(2))],
                 backgroundColor: '#F8A33E',
                 borderRadius: 8,
-                yAxisID: 'yDenda'
+                minBarLength: 6
               }
             ]
           },
@@ -2480,7 +2503,7 @@
               tooltip: {
                 callbacks: {
                   label: (ctx) => {
-                    const isDenda = ctx.dataset.yAxisID === 'yDenda';
+                    const isDenda = ctx.datasetIndex === 1;
                     const rawVal = ctx.dataIndex === 0
                       ? (isDenda ? pkbDenda : pkbPokok)
                       : (isDenda ? bbnDenda : bbnPokok);
@@ -2490,19 +2513,10 @@
               }
             },
             scales: {
-              yPokok: {
-                type: 'linear',
-                position: 'left',
+              y: {
                 beginAtZero: true,
                 grid: { color: '#F1F5F9' },
-                ticks: { font: { size: 10 }, color: '#0C8DB3', callback: v => v + ' Jt' }
-              },
-              yDenda: {
-                type: 'linear',
-                position: 'right',
-                beginAtZero: true,
-                grid: { drawOnChartArea: false },
-                ticks: { font: { size: 10 }, color: '#D97706', callback: v => v + ' Jt' }
+                ticks: { font: { size: 10 }, color: '#64748B', callback: v => formatNum(v) + ' Jt' }
               },
               x: { grid: { display: false }, ticks: { font: { size: 11, weight: 'bold' } } }
             }
@@ -3402,60 +3416,79 @@
         showToast('Gagal membaca foto STS: ' + err.message, 'error');
       }
     }
-
-    async function analyzeWithGeminiVision(base64Data, mimeType) {
-      const apiKey = state.settings.geminiApiKey;
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const prompt = `Ekstrak HANYA 4 informasi utama dari dokumen STS (Surat Tanda Setoran) Bapenda ini ke format JSON murni tanpa markdown:
-{"jenis":"PKB atau BBNKB","tanggal":"YYYY-MM-DD","pokok":0,"denda":0,"total":0}`;
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }]
-        })
-      });
-      const json = await resp.json();
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const match = rawText.match(/\{[\s\S]*\}/);
-      if (!match) throw new Error('Respon Vision tidak mengandung JSON valid.');
-      return JSON.parse(match[0]);
-    }
-
-    async function extractTextFromPDF(file) {
+    async function extractPDFStructured(file) {
       if (typeof pdfjsLib === 'undefined') throw new Error('Library PDF.js belum siap.');
       const buf = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let pdf;
+      try {
+        pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+      } catch (workerErr) {
+        // Fallback tanpa Web Worker agar tetap berjalan mulus di Blogger maupun iframe Preview
+        pdf = await pdfjsLib.getDocument({ data: buf.slice(0), disableWorker: true }).promise;
+      }
       let fullText = '';
+      const pages = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
+        // Gunakan viewport.transform agar PDF landscape/terotasi (/Rotate 90/270)
+        // selalu dipetakan ke koordinat visual standar (X: kiri->kanan, Y: atas->bawah)
+        const viewport = page.getViewport({ scale: 1 });
+        const vt = viewport.transform || [1, 0, 0, -1, 0, viewport.height || 0];
         const content = await page.getTextContent();
+        const rawItems = [];
         const lineBuckets = [];
         content.items.forEach(it => {
           const str = String(it.str || '').trim();
           if (!str) return;
-          const y = Math.round((it.transform && it.transform[5]) || 0);
-          const x = (it.transform && it.transform[4]) || 0;
-          let bucket = lineBuckets.find(b => Math.abs(b.y - y) <= 3);
-          if (!bucket) {
-            bucket = { y, items: [] };
-            lineBuckets.push(bucket);
+          const rawX = Number((it.transform && it.transform[4]) || 0);
+          const rawY = Number((it.transform && it.transform[5]) || 0);
+          const x = vt[0] * rawX + vt[2] * rawY + vt[4];
+          const y = vt[1] * rawX + vt[3] * rawY + vt[5];
+          const w = Number(it.width || 0);
+          rawItems.push({ str, x, y, w });
+
+          // Pilih bucket baris dengan selisih koordinat Y visual paling dekat (maks 3.5px)
+          let bestBucket = null;
+          let bestDiff = 3.51;
+          for (let bIdx = 0; bIdx < lineBuckets.length; bIdx++) {
+            const diff = Math.abs(lineBuckets[bIdx].y - y);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              bestBucket = lineBuckets[bIdx];
+            }
           }
-          bucket.items.push({ x, str });
+          if (!bestBucket) {
+            bestBucket = { y, items: [] };
+            lineBuckets.push(bestBucket);
+          }
+          bestBucket.items.push({ x, y, w, str });
         });
-        lineBuckets.sort((a, b) => b.y - a.y);
+        // Urutkan baris dari atas ke bawah (Y kecil -> Y besar) dan kata dari kiri ke kanan (X kecil -> X besar)
+        lineBuckets.sort((a, b) => a.y - b.y);
         const pageLines = lineBuckets.map(b =>
           b.items.sort((a, c) => a.x - c.x).map(it => it.str).join(' ')
         );
         fullText += pageLines.join('\n') + '\n';
+        pages.push({ pageNum: i, items: rawItems, buckets: lineBuckets });
       }
-      return fullText;
+      return { text: fullText, pages };
+    }
+
+    async function extractTextFromPDF(file) {
+      const res = await extractPDFStructured(file);
+      return res.text;
     }
 
     async function renderFirstPDFPageToBase64(file) {
+      if (typeof pdfjsLib === 'undefined') throw new Error('Library PDF.js belum siap.');
       const buf = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-      const page = await pdf.getPage(1);
+      let pdf;
+      try {
+        pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+      } catch (workerErr) {
+        pdf = await pdfjsLib.getDocument({ data: buf.slice(0), disableWorker: true }).promise;
+      }
+      const page = await pdf.getPage(pdf.numPages || 1);
       const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.createElement('canvas');
       canvas.width = viewport.width;
@@ -3464,444 +3497,611 @@
       return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
     }
 
-    function parseIndonesianDateToISO(text) {
-      const bulanMap = {
-        januari: '01', jan: '01',
-        februari: '02', feb: '02', pebruari: '02',
-        maret: '03', mar: '03',
-        april: '04', apr: '04',
-        mei: '05',
-        juni: '06', jun: '06',
-        juli: '07', jul: '07',
-        agustus: '08', agu: '08', ags: '08',
-        september: '09', sep: '09', sept: '09',
-        oktober: '10', okt: '10',
-        november: '11', nov: '11', nopember: '11', nop: '11',
-        desember: '12', des: '12'
-      };
-      const m1 = String(text || '').match(/(\d{1,2})\s+(Januari|Jan|Februari|Pebruari|Feb|Maret|Mar|April|Apr|Mei|Juni|Jun|Juli|Jul|Agustus|Agu|Ags|September|Sept|Sep|Oktober|Okt|November|Nopember|Nov|Nop|Desember|Des)\.?\s+(\d{4})/i);
-      if (m1) {
-        const bKey = m1[2].toLowerCase();
-        return `${m1[3]}-${bulanMap[bKey] || '01'}-${String(m1[1]).padStart(2, '0')}`;
+    async function analyzeWithGeminiVision(base64, mimeType = 'image/jpeg') {
+      const apiKey = state.settings.geminiApiKey;
+      if (!apiKey) throw new Error('Gemini API Key belum diatur di Pengaturan.');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const prompt = `Ekstrak data dari dokumen STS (Surat Tanda Setoran) ini dalam format JSON murni tanpa markdown:
+{"jenis":"PKB atau BBNKB","tanggal":"YYYY-MM-DD (ambil dari Untuk Pembayaran Tanggal)","pokok":0,"denda":0,"total":0}
+Ambil angka hanya dari ringkasan akhir: JUMLAH PENDAPATAN PAJAK KENDARAAN BERMOTOR / BBNKB (pokok), JUMLAH PENDAPATAN DENDA (denda), dan JUMLAH TOTAL (total).`;
+
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }]
+        })
+      });
+      if (!resp.ok) throw new Error('Gemini API HTTP ' + resp.status);
+      const json = await resp.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('Respons Gemini Vision tidak berformat JSON.');
+      return JSON.parse(match[0]);
+    }
+
+    function parseIndoDateToISO(str) {
+      if (!str) return '';
+      const s = String(str).trim();
+      const iso = s.match(/\b(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})\b/);
+      if (iso) {
+        return `${iso[1]}-${String(iso[2]).padStart(2, '0')}-${String(iso[3]).padStart(2, '0')}`;
       }
-      const m2 = String(text || '').match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
-      if (m2) return `${m2[3]}-${String(m2[2]).padStart(2, '0')}-${String(m2[1]).padStart(2, '0')}`;
-      const m3 = String(text || '').match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-      if (m3) return `${m3[1]}-${String(m3[2]).padStart(2, '0')}-${String(m3[3]).padStart(2, '0')}`;
+      const dmy = s.match(/\b(\d{1,2})[-\/](\d{1,2})[-\/](20\d{2})\b/);
+      if (dmy) {
+        return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+      }
+      const bulanMap = {
+        jan: '01', januari: '01', feb: '02', februari: '02', mar: '03', maret: '03',
+        apr: '04', april: '04', mei: '05', may: '05', jun: '06', juni: '06',
+        jul: '07', juli: '07', agu: '08', ags: '08', agustus: '08', aug: '08',
+        sep: '09', sept: '09', september: '09', okt: '10', oct: '10', oktober: '10',
+        nov: '11', november: '11', des: '12', dec: '12', desember: '12'
+      };
+      const mIndo = s.match(/\b(\d{1,2})\s+([A-Za-z]+)\s+(20\d{2})\b/);
+      if (mIndo) {
+        const mKey = mIndo[2].toLowerCase();
+        const mm = bulanMap[mKey] || bulanMap[mKey.slice(0, 3)];
+        if (mm) return `${mIndo[3]}-${mm}-${String(mIndo[1]).padStart(2, '0')}`;
+      }
       return '';
     }
 
     function extractLastAmountFromLine(line) {
-      // Hapus kode rekening (misal 4.1.01.07.01.0001), nomor STS, tanggal, R2/R3, dan NIP panjang
-      const cleaned = String(line || '')
-        .replace(/\b\d+\.\d+\.\d+(?:\.\d+)+\b/g, ' ')
-        .replace(/\b\d{4}[-\/]\d{1,2}[-\/]\d{1,2}\b/g, ' ')
-        .replace(/\b\d{1,2}[-\/]\d{1,2}[-\/]\d{4}\b/g, ' ')
-        .replace(/\bR[234]\b/gi, ' ')
-        .replace(/\b\d{14,}\b/g, ' ');
-      const matches = cleaned.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\b\d+(?:[.,]\d{1,2})?\b/g);
+      if (!line) return null;
+      // Abaikan kode rekening (contoh: 4.1.01.01.03.000 — segmen 1-2 digit) dan tanggal ISO (2026-12-23)
+      // Jangan hapus nominal Rupiah jutaan/miliaran yang berformat kelompok 3 digit (contoh: 170.135.186 / 377.980.000)
+      const cleaned = String(line)
+        .replace(/\b\d+\.\d{1,2}\.\d{1,2}(?:\.\d+)*\b/g, ' ')
+        .replace(/\b20\d{2}[-\/]\d{2}[-\/]\d{2}\b/g, ' ');
+      const matches = cleaned.match(/\b(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+)\b/g);
       if (!matches || !matches.length) return null;
       return parseSafeNumber(matches[matches.length - 1]);
     }
 
-    function extractAmountNearLine(lines, idx) {
-      let val = extractLastAmountFromLine(lines[idx]);
-      if (val !== null) return val;
-      // Cek hingga 2 baris di bawahnya jika nominal PDF terpisah baris dari labelnya
-      for (let offset = 1; offset <= 2; offset++) {
-        if (idx + offset < lines.length) {
-          const nextLine = lines[idx + offset].trim();
-          if (/^(?:Rp\.?\s*)?[\d.,\s-]+$/i.test(nextLine)) {
-            val = extractLastAmountFromLine(nextLine);
-            if (val !== null) return val;
+    function parseSTSTextStrict(rawText, fileName = '', pdfPages = null) {
+      const text = String(rawText || '').replace(/\r/g, '');
+      const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const upperAll = text.toUpperCase();
+      const upperFile = String(fileName || '').toUpperCase();
+
+      // 1. Deteksi Jenis STS (PKB vs BBNKB)
+      let jenis = 'PKB';
+      if (
+        /BEA\s*BALIK\s*NAMA|BBN[\s-]*KB|PEMBAYARAN\s+BBNKB|PENDAPATAN\s+BBNKB/i.test(upperAll) ||
+        /BBN/i.test(upperFile)
+      ) {
+        jenis = 'BBNKB';
+      } else if (/PAJAK\s*KENDARAAN\s*BERMOTOR|PEMBAYARAN\s+PKB|PENDAPATAN\s+PKB/i.test(upperAll) || /PKB/i.test(upperFile)) {
+        jenis = 'PKB';
+      }
+
+      // 2. Deteksi Tanggal Pembayaran (prioritas "Untuk Pembayaran ... Tanggal", fallback "STS TANGGAL", fallback nama file)
+      let tanggal = '';
+      const bayarMatch = text.match(/Untuk\s+Pembayaran[\s\S]{0,60}?Tanggal\s*:?\s*([0-9A-Za-z\-\/\s]{6,25})/i);
+      if (bayarMatch) {
+        tanggal = parseIndoDateToISO(bayarMatch[1]);
+      }
+      if (!tanggal) {
+        for (let i = 0; i < lines.length; i++) {
+          if (/Untuk\s+Pembayaran/i.test(lines[i])) {
+            tanggal = parseIndoDateToISO(lines[i]) || parseIndoDateToISO(lines[i + 1] || '');
+            if (tanggal) break;
           }
         }
       }
-      return null;
-    }
-
-    function findLastRegexAmount(text, regex) {
-      const flags = regex.flags.includes('g') ? regex.flags : regex.flags + 'g';
-      const re = new RegExp(regex.source, flags);
-      let lastVal = null;
-      let m;
-      while ((m = re.exec(text)) !== null) {
-        if (m[1] !== undefined) lastVal = parseSafeNumber(m[1]);
-      }
-      return lastVal;
-    }
-
-    function parseSTSTextStrict(text, filename = '') {
-      const rawLines = String(text || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const norm = rawLines.join(' ');
-      const isBBN = /BBN[-\s]?KB|BEA\s*BALIK\s*NAMA/i.test(norm) || /bbn/i.test(filename);
-      const jenis = isBBN ? 'BBNKB' : 'PKB';
-
-      // 1. Ekstrak Tanggal Pembayaran (prioritas tepat setelah "Untuk Pembayaran ... Tanggal :")
-      let tanggal = '';
-      const payDateMatch = norm.match(/Untuk\s+Pembayaran(?:\s+(?:PKB|BBN[-\s]?KB))?\s+Tanggal\s*:?\s*(\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4}|\d{1,2}\s+[A-Za-z]+\.?\s+\d{4})/i);
-      if (payDateMatch) {
-        tanggal = parseIndonesianDateToISO(payDateMatch[1]);
+      if (!tanggal) {
+        const stsTglMatch = text.match(/STS\s*TANGGAL\s*:?\s*([0-9A-Za-z\-\/\s]{6,25})/i);
+        if (stsTglMatch) tanggal = parseIndoDateToISO(stsTglMatch[1]);
       }
       if (!tanggal) {
-        const payIdx = rawLines.findIndex(l => /Untuk\s+Pembayaran/i.test(l));
-        if (payIdx >= 0) {
-          const slice = rawLines.slice(payIdx, payIdx + 3).join(' ');
-          tanggal = parseIndonesianDateToISO(slice);
-        }
+        const isoAny = text.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+        if (isoAny) tanggal = isoAny[1];
       }
       if (!tanggal) {
-        const stsDateMatch = norm.match(/STS\s+TANGGAL\s*:?\s*(\d{1,2}\s+[A-Za-z]+\.?\s+\d{4}|\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/i);
-        if (stsDateMatch) tanggal = parseIndonesianDateToISO(stsDateMatch[1]);
+        const fnDate = String(fileName || '').match(/(20\d{2})(\d{2})(\d{2})/);
+        if (fnDate) tanggal = `${fnDate[1]}-${fnDate[2]}-${fnDate[3]}`;
       }
-      if (!tanggal) {
-        const fileDateMatch = String(filename || '').match(/(20\d{2})(\d{2})(\d{2})/);
-        if (fileDateMatch) tanggal = `${fileDateMatch[1]}-${fileDateMatch[2]}-${fileDateMatch[3]}`;
-      }
+      if (!tanggal) return null;
 
-      // 2. Cari nominal persis dari 3 baris tabel ringkasan akhir PDF STS (PKB & BBNKB)
+      const reTotal = /JUMLAH\s+TOTAL\s*:?/i;
+      const reDendaPKB = /JUMLAH\s+PENDAPATAN\s+DENDA\s+(?:PAJAK\s+KENDARAAN\s+BERMOTOR|PKB)\s*:?/i;
+      const reDendaBBN = /JUMLAH\s+PENDAPATAN\s+DENDA\s+(?:BBN[\s-]*KB|BEA\s+BALIK\s+NAMA)\s*:?/i;
+      const rePokokPKB = /JUMLAH\s+PENDAPATAN\s+(?:PAJAK\s+KENDARAAN\s+BERMOTOR|PKB)\s*:?/i;
+      const rePokokBBN = /JUMLAH\s+PENDAPATAN\s+(?:BBN[\s-]*KB|BEA\s+BALIK\s+NAMA)\s*:?/i;
+
       let pokok = null;
       let denda = null;
       let total = null;
+
+      // 3A. Pencocokan Koordinat 2D (X, Y) khusus 3 baris ringkasan akhir pada halaman terakhir PDF
+      //     Menjamin angka kolom kanan dipasangkan 1-ke-1 dengan label yang sejajar secara vertikal
+      if (Array.isArray(pdfPages) && pdfPages.length) {
+        for (let p = pdfPages.length - 1; p >= 0; p--) {
+          const pg = pdfPages[p];
+          const buckets = pg.buckets || [];
+          const labelAnchors = [];
+
+          // Kumpulkan anchor teks label (hanya teks non-angka) pada halaman ini
+          buckets.forEach(b => {
+            const sorted = [...b.items].sort((a, c) => a.x - c.x);
+            const nonNumItems = sorted.filter(it => !/^\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?$|^\d+$/.test(it.str.trim()));
+            const labelText = nonNumItems.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+            if (!labelText) return;
+
+            const minX = nonNumItems.length ? nonNumItems[0].x : sorted[0].x;
+            const avgY = nonNumItems.length
+              ? nonNumItems.reduce((s, it) => s + it.y, 0) / nonNumItems.length
+              : b.y;
+
+            let key = null;
+            if (reTotal.test(labelText)) key = 'total';
+            else if (reDendaPKB.test(labelText) || reDendaBBN.test(labelText)) {
+              key = 'denda';
+              if (reDendaBBN.test(labelText)) jenis = 'BBNKB';
+              else if (reDendaPKB.test(labelText)) jenis = 'PKB';
+            } else if (!/DENDA/i.test(labelText) && (rePokokPKB.test(labelText) || rePokokBBN.test(labelText))) {
+              key = 'pokok';
+              if (rePokokBBN.test(labelText)) jenis = 'BBNKB';
+              else if (rePokokPKB.test(labelText)) jenis = 'PKB';
+            }
+
+            if (key) {
+              // Simpan kemunculan paling bawah pada koordinat visual (Y terbesar) untuk masing-masing kunci
+              const existingIdx = labelAnchors.findIndex(a => a.key === key);
+              if (existingIdx >= 0) {
+                if (avgY > labelAnchors[existingIdx].y) {
+                  labelAnchors[existingIdx] = { key, x: minX, y: avgY, labelText };
+                }
+              } else {
+                labelAnchors.push({ key, x: minX, y: avgY, labelText });
+              }
+            }
+          });
+
+          if (labelAnchors.length) {
+            // Kumpulkan seluruh token angka murni di halaman ini (abaikan kode rekening 1-2 digit & tanggal)
+            const numItems = (pg.items || []).filter(it => {
+              const s = it.str.trim();
+              if (!s) return false;
+              if (/^\d+\.\d{1,2}\.\d{1,2}/.test(s)) return false;
+              if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+              return /^(?:Rp\.?\s*)?(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+)$/i.test(s);
+            });
+
+            // Pasangkan setiap anchor label ke token angka di sebelah kanan dengan jarak Y visual terdekat secara eksklusif (1-ke-1)
+            const usedNumIdx = new Set();
+            const pairs = [];
+            labelAnchors.forEach(anc => {
+              numItems.forEach((ni, nIdx) => {
+                // Token angka harus berada di sebelah kanan awal label dan sejajar secara horizontal (selisih Y <= 10px)
+                if (ni.x <= anc.x + 15) return;
+                const dy = Math.abs(ni.y - anc.y);
+                if (dy <= 10) {
+                  pairs.push({ key: anc.key, nIdx, dy, x: ni.x, val: parseSafeNumber(ni.str) });
+                }
+              });
+            });
+
+            // Urutkan berdasarkan jarak Y paling dekat terlebih dahulu, lalu posisi paling kanan (kolom Total)
+            pairs.sort((a, b) => (a.dy - b.dy) || (b.x - a.x));
+            const assigned = {};
+            pairs.forEach(pr => {
+              if (assigned[pr.key] !== undefined || usedNumIdx.has(pr.nIdx)) return;
+              assigned[pr.key] = pr.val;
+              usedNumIdx.add(pr.nIdx);
+            });
+
+            if (assigned.pokok !== undefined) pokok = assigned.pokok;
+            if (assigned.denda !== undefined) denda = assigned.denda;
+            if (assigned.total !== undefined) total = assigned.total;
+            break;
+          }
+        }
+      }
+
+      // Helper membaca angka tepat di sebelah kanan label (setelah ':') atau 1 baris di bawahnya
+      const getValFromLineIdx = (idx, labelRegex) => {
+        const ln = lines[idx] || '';
+        const colonIdx = ln.lastIndexOf(':');
+        if (colonIdx !== -1) {
+          const rightPart = ln.slice(colonIdx + 1).trim();
+          const vRight = extractLastAmountFromLine(rightPart);
+          if (vRight !== null) return vRight;
+        }
+        const stripped = labelRegex ? ln.replace(labelRegex, ' ').trim() : ln;
+        const vSame = extractLastAmountFromLine(stripped);
+        if (vSame !== null) return vSame;
+        if (idx + 1 < lines.length) {
+          const nextLn = lines[idx + 1];
+          if (!/JUMLAH\s+(PENDAPATAN|TOTAL)|SUB\s*TOTAL/i.test(nextLn)) {
+            const vNext = extractLastAmountFromLine(nextLn);
+            if (vNext !== null) return vNext;
+          }
+        }
+        return null;
+      };
+
+      // 3B. Fallback pembacaan berbasis teks baris dari bawah ke atas jika masih ada nilai yang kosong
+      if (pokok === null || denda === null || total === null) {
+        for (let i = lines.length - 1; i >= 0; i--) {
+          const ln = lines[i];
+          if (total === null && reTotal.test(ln)) {
+            total = getValFromLineIdx(i, reTotal);
+            continue;
+          }
+          if (denda === null && (reDendaPKB.test(ln) || reDendaBBN.test(ln))) {
+            denda = getValFromLineIdx(i, reDendaPKB.test(ln) ? reDendaPKB : reDendaBBN);
+            if (reDendaBBN.test(ln)) jenis = 'BBNKB';
+            else if (reDendaPKB.test(ln)) jenis = 'PKB';
+            continue;
+          }
+          if (pokok === null && !/DENDA/i.test(ln) && (rePokokPKB.test(ln) || rePokokBBN.test(ln))) {
+            pokok = getValFromLineIdx(i, rePokokPKB.test(ln) ? rePokokPKB : rePokokBBN);
+            if (rePokokBBN.test(ln)) jenis = 'BBNKB';
+            else if (rePokokPKB.test(ln)) jenis = 'PKB';
+            continue;
+          }
+        }
+      }
+
+      // 4. Baca SUB TOTAL PKB/BBNKB & SUB TOTAL DENDA untuk verifikasi silang & fallback
       let subPokok = null;
       let subDenda = null;
-      let subTotalSamsat = null;
-      let harapTotal = null;
-
-      // Prioritas 1: Pencocokan langsung label baku tabel ringkasan akhir pada teks penuh
-      const numPat = '([0-9]{1,3}(?:[.,][0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?)';
-      pokok = findLastRegexAmount(norm, isBBN
-        ? new RegExp(`JUMLAH\\s+PENDAPATAN\\s+(?:POKOK\\s+)?(?:BBN[-\\s]?KB|BEA\\s+BALIK\\s+NAMA(?:\\s+KENDARAAN\\s+BERMOTOR)?)\\s*:?\\s*(?:Rp\\.?\\s*)?${numPat}`, 'ig')
-        : new RegExp(`JUMLAH\\s+PENDAPATAN\\s+(?:POKOK\\s+)?(?:PAJAK\\s+KENDARAAN\\s+BERMOTOR|PKB)\\s*:?\\s*(?:Rp\\.?\\s*)?${numPat}`, 'ig'));
-
-      denda = findLastRegexAmount(norm, isBBN
-        ? new RegExp(`JUMLAH\\s+PENDAPATAN\\s+DENDA\\s*(?:BBN[-\\s]?KB|BEA\\s+BALIK\\s+NAMA(?:\\s+KENDARAAN\\s+BERMOTOR)?)?\\s*:?\\s*(?:Rp\\.?\\s*)?${numPat}`, 'ig')
-        : new RegExp(`JUMLAH\\s+PENDAPATAN\\s+DENDA\\s*(?:PAJAK\\s+KENDARAAN\\s+BERMOTOR|PKB)?\\s*:?\\s*(?:Rp\\.?\\s*)?${numPat}`, 'ig'));
-
-      total = findLastRegexAmount(norm, new RegExp(`JUMLAH\\s+TOTAL\\s*:?\\s*(?:Rp\\.?\\s*)?${numPat}`, 'ig'));
-
-      // Prioritas 2: Pemindaian per baris dari bawah ke atas (menangani angka yang terpisah baris)
-      const pokokSummaryRe = isBBN
-        ? /(?:JUMLAH|TOTAL)\s+PENDAPATAN\s+(?:POKOK\s+)?(?:BBN[-\s]?KB|BEA\s+BALIK\s+NAMA)/i
-        : /(?:JUMLAH|TOTAL)\s+PENDAPATAN\s+(?:POKOK\s+)?(?:PAJAK\s+KENDARAAN\s+BERMOTOR|PKB)/i;
-      const dendaSummaryRe = isBBN
-        ? /(?:JUMLAH|TOTAL)\s+PENDAPATAN\s+DENDA\s*(?:BBN[-\s]?KB|BEA\s+BALIK\s+NAMA)?/i
-        : /(?:JUMLAH|TOTAL)\s+PENDAPATAN\s+DENDA\s*(?:PAJAK\s+KENDARAAN\s+BERMOTOR|PKB)?/i;
-      const totalSummaryRe = /^(?:.*?\s)?JUMLAH\s+TOTAL\b|TOTAL\s+KESELURUHAN|GRAND\s+TOTAL|JUMLAH\s+SETORAN|TOTAL\s+SETORAN/i;
-      const subPokokRe = isBBN ? /SUB\s*\.?\s*TOTAL\s+BBN[-\s]?KB(?!\s*DENDA)/i : /SUB\s*\.?\s*TOTAL\s+PKB(?!\s*DENDA)/i;
-      const subDendaRe = isBBN ? /SUB\s*\.?\s*TOTAL\s+BBN[-\s]?KB\s*DENDA|SUB\s*\.?\s*TOTAL\s+DENDA/i : /SUB\s*\.?\s*TOTAL\s+PKB\s*DENDA|SUB\s*\.?\s*TOTAL\s+DENDA/i;
-      const subSamsatRe = /SUB\s*\.?\s*JUMLAH\s+PER\s*SAMSAT|SAMSAT\s+SUB\s*\.?\s*JUMLAH\s+PER/i;
-      const harapRe = /Harap\s+diterima\s+uang\s+sebesar/i;
-
-      for (let i = rawLines.length - 1; i >= 0; i--) {
-        const line = rawLines[i];
-
-        if (total === null && totalSummaryRe.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) total = val;
+      let subTotalAll = null;
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const ln = lines[i];
+        if (subTotalAll === null && /SUB\.?\s*JUMLAH\s*PER\s*SAMSAT|SAMSAT\s+SUB\.?\s*JUMLAH/i.test(ln)) {
+          subTotalAll = getValFromLineIdx(i);
         }
-        if (denda === null && dendaSummaryRe.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) denda = val;
+        if (subDenda === null && /SUB\s*TOTAL\s*(PKB|BBN[\s-]*KB)?\s*DENDA/i.test(ln)) {
+          subDenda = getValFromLineIdx(i);
         }
-        if (pokok === null && pokokSummaryRe.test(line) && !/DENDA/i.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) pokok = val;
-        }
-        if (subTotalSamsat === null && subSamsatRe.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) subTotalSamsat = val;
-        }
-        if (subDenda === null && subDendaRe.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) subDenda = val;
-        }
-        if (subPokok === null && subPokokRe.test(line) && !/DENDA/i.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) subPokok = val;
-        }
-        if (harapTotal === null && harapRe.test(line)) {
-          const val = extractAmountNearLine(rawLines, i);
-          if (val !== null) harapTotal = val;
+        if (subPokok === null && /SUB\s*TOTAL\s*(PKB|BBN[\s-]*KB)\b/i.test(ln) && !/DENDA/i.test(ln)) {
+          subPokok = getValFromLineIdx(i);
         }
       }
 
-      // 3. Fallback kolom terpisah di bagian akhir PDF: cek 3 angka terakhir yang memenuhi Pokok + Denda = Total
-      if (pokok === null || denda === null || total === null) {
-        const tailLines = rawLines.slice(-10);
-        const tailNums = tailLines
-          .filter(l => /^(?:Rp\.?\s*)?[\d.,]+$/i.test(l))
-          .map(l => parseSafeNumber(l));
-        if (tailNums.length >= 3) {
-          const a = tailNums[tailNums.length - 3];
-          const b = tailNums[tailNums.length - 2];
-          const c = tailNums[tailNums.length - 1];
-          if (a + b === c && c > 0) {
-            if (pokok === null) pokok = a;
-            if (denda === null) denda = b;
-            if (total === null) total = c;
-          }
-        }
-      }
-
-      // 4. Lengkapi dari SUB TOTAL tabel jika ringkasan bawah belum tertangkap
       if (pokok === null && subPokok !== null) pokok = subPokok;
       if (denda === null && subDenda !== null) denda = subDenda;
-      if (total === null && subTotalSamsat !== null) total = subTotalSamsat;
-      if (total === null && harapTotal !== null) total = harapTotal;
+      if (total === null && subTotalAll !== null) total = subTotalAll;
 
-      const foundAnyLabel = (pokok !== null || denda !== null || total !== null);
-      if (!tanggal || !foundAnyLabel) return null;
+      // 5. Penyelarasan matematika & pencegahan tertukar antara Pokok dan Denda
+      if (pokok === null && total !== null && denda !== null) {
+        pokok = Math.max(0, total - denda);
+      }
+      if (denda === null && total !== null && pokok !== null) {
+        denda = Math.max(0, total - pokok);
+      }
+      if (total === null && pokok !== null) {
+        total = pokok + (denda || 0);
+      }
 
-      let pVal = pokok !== null ? pokok : 0;
-      let dVal = denda !== null ? denda : 0;
-      let tVal = total !== null ? total : (pVal + dVal);
+      // Verifikasi silang: jika SUB TOTAL Pokok terbaca > 0 dan cocok dengan SUB JUMLAH PER SAMSAT,
+      // pastikan hasil akhir tidak 0 atau tertukar antara Pokok dan Denda
+      if (subPokok !== null && subTotalAll !== null && subTotalAll > 0) {
+        const subDendaVal = subDenda !== null ? subDenda : Math.max(0, subTotalAll - subPokok);
+        if (subPokok + subDendaVal === subTotalAll) {
+          if (!total || (pokok + denda !== total) || (pokok === 0 && subPokok > 0)) {
+            pokok = subPokok;
+            denda = subDendaVal;
+            total = subTotalAll;
+          }
+        }
+      } else if (subPokok !== null && subPokok > 0 && pokok === 0 && denda === subPokok && (subDenda === null || subDenda === 0)) {
+        pokok = subPokok;
+        denda = 0;
+      } else if (subPokok !== null && subDenda !== null && pokok === subDenda && denda === subPokok && subPokok !== subDenda) {
+        pokok = subPokok;
+        denda = subDenda;
+      }
 
-      if (pokok === null && tVal >= dVal) pVal = tVal - dVal;
-      if (denda === null && tVal >= pVal) dVal = tVal - pVal;
-      if (total === null) tVal = pVal + dVal;
+      if (pokok === null && denda === null && total === null) return null;
 
-      return normalizeRecord({ jenis, tanggal, periode: tanggal.slice(0, 7), pokok: pVal, denda: dVal, total: tVal, file: filename });
+      return {
+        jenis,
+        tanggal,
+        pokok: pokok || 0,
+        denda: denda || 0,
+        total: total !== null ? total : ((pokok || 0) + (denda || 0))
+      };
     }
 
-    async function handleBatchFiles(fileList) {
+    async function handleBatchFiles(files) {
       if (!requireAdmin('memindai file STS')) return;
-      const files = Array.from(fileList || []).slice(0, MAX_FILES_PER_PERIOD);
-      if (!files.length) return;
+      const list = Array.from(files || []);
+      if (!list.length) return;
 
-      const wrap = document.getElementById('batch-progress-wrap');
-      const lbl = document.getElementById('batch-progress-label');
-      const pct = document.getElementById('batch-progress-pct');
-      const bar = document.getElementById('batch-progress-bar');
-      const det = document.getElementById('batch-progress-detail');
-      wrap?.classList.remove('hidden');
+      const progWrap = document.getElementById('batch-progress-wrap');
+      const progLabel = document.getElementById('batch-progress-label');
+      const progPct = document.getElementById('batch-progress-pct');
+      const progBar = document.getElementById('batch-progress-bar');
+      const progDetail = document.getElementById('batch-progress-detail');
 
+      progWrap?.classList.remove('hidden');
       let savedCount = 0;
-      let lastPeriodScanned = '';
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const p = Math.round(((i + 1) / files.length) * 100);
-        if (lbl) lbl.textContent = `Memproses ${i + 1} dari ${files.length} file...`;
-        if (pct) pct.textContent = `${p}%`;
-        if (bar) bar.style.width = `${p}%`;
-        if (det) det.textContent = f.name;
+      let latestScannedPeriod = '';
+
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i];
+        const pct = Math.round(((i + 1) / list.length) * 100);
+        if (progLabel) progLabel.textContent = `Memproses ${i + 1} dari ${list.length} file...`;
+        if (progPct) progPct.textContent = `${pct}%`;
+        if (progBar) progBar.style.width = `${pct}%`;
+        if (progDetail) progDetail.textContent = file.name;
 
         try {
-          let rec = null;
-          if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
-            const txt = await extractTextFromPDF(f);
-            rec = parseSTSTextStrict(txt, f.name);
-            // Fallback Gemini Vision bila PDF berupa hasil scan gambar tanpa teks
-            if (!rec && state.settings.geminiApiKey) {
-              const b64Pdf = await renderFirstPDFPageToBase64(f);
-              const parsed = await analyzeWithGeminiVision(b64Pdf, 'image/jpeg');
-              if (parsed) rec = normalizeRecord({ ...parsed, file: f.name });
+          let parsed = null;
+          const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+          if (isPdf) {
+            const pdfStruct = await extractPDFStructured(file);
+            parsed = parseSTSTextStrict(pdfStruct.text, file.name, pdfStruct.pages);
+            if (!parsed && state.settings.geminiApiKey) {
+              const b64 = await renderFirstPDFPageToBase64(file);
+              parsed = await analyzeWithGeminiVision(b64, 'image/jpeg');
             }
-          } else if (f.type.startsWith('image/') && state.settings.geminiApiKey) {
-            const b64 = await new Promise((res, rej) => {
-              const rd = new FileReader();
-              rd.onload = () => res(rd.result.split(',')[1]);
-              rd.onerror = rej;
-              rd.readAsDataURL(f);
+          } else if (file.type.startsWith('image/')) {
+            if (!state.settings.geminiApiKey) {
+              throw new Error('File gambar membutuhkan Gemini API Key di Pengaturan.');
+            }
+            const b64 = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result).split(',')[1]);
+              reader.onerror = () => reject(new Error('Gagal membaca gambar.'));
+              reader.readAsDataURL(file);
             });
-            const parsed = await analyzeWithGeminiVision(b64, f.type);
-            if (parsed) rec = normalizeRecord({ ...parsed, file: f.name });
+            parsed = await analyzeWithGeminiVision(b64, file.type || 'image/jpeg');
           }
 
-          if (rec) {
-            await saveRecordData(rec, true);
-            savedCount++;
-            lastPeriodScanned = rec.periode;
-            // Hindari duplikasi baris pada log sesi untuk ID yang sama
-            state.sessionLogs = state.sessionLogs.filter(l => !(l.ok && l.id === rec.id));
-            state.sessionLogs.push({
-              ok: true,
-              id: rec.id,
-              file: f.name,
-              jenis: rec.jenis,
-              tanggal: rec.tanggal,
-              pokok: rec.pokok,
-              denda: rec.denda,
-              total: rec.total,
-              status: rec.status
-            });
-          } else {
-            state.sessionLogs.push({ ok: false, file: f.name, msg: 'Format STS tidak terbaca. Pastikan PDF berbasis teks atau aktifkan Gemini API Key.' });
+          if (!parsed) {
+            throw new Error('Format STS tidak terbaca. Pastikan PDF berbasis teks atau aktifkan Gemini API Key.');
           }
+
+          const rec = normalizeRecord({ ...parsed, file: file.name });
+          await saveRecordData(rec, true);
+          savedCount++;
+          latestScannedPeriod = rec.periode;
+
+          // Simpan/perbarui log sesi
+          const idxLog = state.sessionLogs.findIndex(x => x.ok && x.rec && x.rec.id === rec.id);
+          const entry = { ok: true, fileName: file.name, rec };
+          if (idxLog >= 0) state.sessionLogs[idxLog] = entry;
+          else state.sessionLogs.push(entry);
         } catch (err) {
-          state.sessionLogs.push({ ok: false, file: f.name, msg: 'Error: ' + err.message });
+          state.sessionLogs.push({ ok: false, fileName: file.name, error: err.message });
         }
-        renderSessionLog();
       }
 
-      if (lastPeriodScanned) {
-        state.activePeriod = lastPeriodScanned;
+      if (progLabel) progLabel.textContent = `Selesai: ${savedCount} dari ${list.length} file tersimpan.`;
+      if (latestScannedPeriod) {
+        state.activePeriod = latestScannedPeriod;
+        state.annualYear = latestScannedPeriod.slice(0, 4);
         activeDateFilter = '';
         saveLocal();
+        populatePeriodDropdown();
       }
-
-      if (lbl) lbl.textContent = `Selesai: ${savedCount} dari ${files.length} file tersimpan.`;
-      populatePeriodDropdown();
       renderAllViews();
-      showToast(`${savedCount} dokumen STS berhasil dipindai & disimpan.`, savedCount > 0 ? 'success' : 'warning');
-    }
 
-    function clearSessionLog() {
-      state.sessionLogs = [];
-      renderSessionLog();
-      showToast('Log pembacaan sesi dibersihkan.', 'info');
-    }
-
-    function updateManualValidation() {
-      const badge = document.getElementById('man-valid-badge');
-      if (!badge) return;
-      const pRaw = document.getElementById('man-pokok')?.value;
-      const dRaw = document.getElementById('man-denda')?.value;
-      const tRaw = document.getElementById('man-total')?.value;
-      if (!pRaw && !dRaw && !tRaw) {
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4F7FE] text-[#94A3B8]';
-        badge.textContent = 'Menunggu angka';
-        return;
-      }
-      const p = parseSafeNumber(pRaw);
-      const d = parseSafeNumber(dRaw);
-      const t = parseSafeNumber(tRaw);
-      if (p + d === t) {
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#0A8742]';
-        badge.textContent = 'Valid ✓';
+      if (savedCount > 0) {
+        showToast(`${savedCount} dokumen STS berhasil dipindai & disimpan.`, 'success');
       } else {
-        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600';
-        badge.textContent = `Selisih Rp ${formatNum(Math.abs((p + d) - t))}`;
+        showToast(`0 dokumen STS berhasil dipindai & disimpan.`, 'warning');
       }
     }
 
     function renderSessionLog() {
       const tbody = document.getElementById('scan-session-body');
       const tfoot = document.getElementById('scan-session-foot');
-      const errWrap = document.getElementById('scan-session-errors');
+      const errBox = document.getElementById('scan-session-errors');
+      const liveWrap = document.getElementById('batch-live-results');
+      const liveList = document.getElementById('batch-live-results-list');
       if (!tbody || !tfoot) return;
 
-      // Jika sesi baru dibuka & belum ada upload baru, tampilkan otomatis data STS periode aktif agar langsung terbaca di tabel
-      const hasSessionOk = state.sessionLogs.some(l => l.ok);
-      const okLogs = hasSessionOk
-        ? state.sessionLogs
-            .filter(l => l.ok)
-            .map(l => {
-              const live = l.id ? state.records.find(r => r.id === l.id) : null;
-              return live ? { ...l, ...live } : l;
-            })
-            .filter(l => !l.id || state.records.some(r => r.id === l.id))
-            .sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
-        : getFilteredPeriodRecords('ALL');
+      const okLogs = state.sessionLogs.filter(x => x.ok && x.rec);
+      const errLogs = state.sessionLogs.filter(x => !x.ok);
 
-      const errLogs = state.sessionLogs.filter(l => !l.ok);
-
-      if (!okLogs.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-[#94A3B8]">Belum ada data STS pada periode ini. Silakan unggah file PDF/foto STS di atas.</td></tr>`;
-        tfoot.innerHTML = '';
-      } else {
-        const totalPokok = okLogs.reduce((s, r) => s + (r.pokok || 0), 0);
-        const totalDenda = okLogs.reduce((s, r) => s + (r.denda || 0), 0);
-        const grandTotal = okLogs.reduce((s, r) => s + (r.total || 0), 0);
-
-        tbody.innerHTML = okLogs.map((r, idx) => {
-          const kontrib = grandTotal > 0 ? ((r.total / grandTotal) * 100).toFixed(2) : '0.00';
-          const rasio = r.total > 0 ? ((r.denda / r.total) * 100).toFixed(2) : '0.00';
-          const statusCls = r.status === 'Valid' ? 'bg-emerald-50 text-[#0A8742]' : 'bg-amber-50 text-amber-600';
-          const jenisBadge = r.jenis === 'PKB'
-            ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-[#E6F7FC] text-[#0C8DB3] text-[10px] font-extrabold">PKB</span>'
-            : '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-emerald-50 text-[#15803D] text-[10px] font-extrabold">BBNKB</span>';
-          return `
-            <tr class="hover:bg-[#F8FAFC] transition-colors">
-              <td class="py-3 px-4">${idx + 1}</td>
-              <td class="py-3 px-4">
-                <div class="font-bold text-[#111827] flex items-center">${formatDateFullID(r.tanggal)}${jenisBadge}</div>
-                <div class="text-[10px] text-[#94A3B8] truncate max-w-[200px]">${r.file || '-'}</div>
-              </td>
-              <td class="py-3 px-4 text-right">${formatNum(r.pokok)}</td>
-              <td class="py-3 px-4 text-right">${formatNum(r.denda)}</td>
-              <td class="py-3 px-4 text-right font-bold text-[#111827]">${formatNum(r.total)}</td>
-              <td class="py-3 px-4 text-right">${kontrib}%</td>
-              <td class="py-3 px-4 text-right">${rasio}%</td>
-              <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${r.status}</span></td>
-              <td class="py-3 px-4 text-center">
-                <div class="flex items-center justify-center gap-1.5">
-                  <button type="button" onclick="openEditModal('${r.id}')" class="px-2 py-1 rounded-lg bg-[#EEF2FF] text-[#4B5FFA] hover:bg-[#4B5FFA] hover:text-white text-[11px] font-bold">Edit</button>
-                  <button type="button" onclick="confirmDeleteRecord('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-[11px] font-bold">Hapus</button>
+      // Render kartu hasil scan otomatis tepat di bawah progress bar ("Selesai: X dari Y file tersimpan.")
+      if (liveWrap && liveList) {
+        if (state.sessionLogs.length > 0) {
+          liveWrap.classList.remove('hidden');
+          const orderedLogs = [...state.sessionLogs].reverse();
+          liveList.innerHTML = orderedLogs.map(item => {
+            if (!item.ok) {
+              return `
+                <div class="rounded-2xl border border-rose-200 bg-rose-50/60 p-3.5 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-rose-700 truncate">${item.fileName}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">Gagal</span>
+                  </div>
+                  <div class="text-[11px] text-rose-600 mt-1">${item.error}</div>
                 </div>
-              </td>
-            </tr>
-          `;
-        }).join('');
+              `;
+            }
+            const r = state.records.find(x => x.id === item.rec.id) || item.rec;
+            const isBBN = r.jenis === 'BBNKB';
+            const lblPokok = isBBN ? 'JUMLAH PENDAPATAN BBNKB' : 'JUMLAH PENDAPATAN PAJAK KENDARAAN BERMOTOR';
+            const lblDenda = isBBN ? 'JUMLAH PENDAPATAN DENDA BBNKB' : 'JUMLAH PENDAPATAN DENDA PAJAK KENDARAAN BERMOTOR';
+            const badgeCls = isBBN ? 'bg-emerald-50 text-[#0A8742] border-emerald-200' : 'bg-[#EEF2FF] text-[#4B5FFA] border-indigo-200';
+            const statusCls = r.status === 'Valid' ? 'bg-emerald-50 text-[#0A8742]' : 'bg-amber-50 text-amber-600';
 
-        const rasioTot = grandTotal > 0 ? ((totalDenda / grandTotal) * 100).toFixed(2) : '0.00';
-        const totalLabel = hasSessionOk ? `TOTAL KESELURUHAN (${okLogs.length} FILE)` : `TOTAL KESELURUHAN (${okLogs.length} DATA PERIODE AKTIF)`;
-        tfoot.innerHTML = `
-          <tr>
-            <td colspan="2" class="py-3.5 px-4">${totalLabel}</td>
-            <td class="py-3.5 px-4 text-right">${formatNum(totalPokok)}</td>
-            <td class="py-3.5 px-4 text-right">${formatNum(totalDenda)}</td>
-            <td class="py-3.5 px-4 text-right">${formatNum(grandTotal)}</td>
-            <td class="py-3.5 px-4 text-right">100.00%</td>
-            <td class="py-3.5 px-4 text-right">${rasioTot}%</td>
-            <td colspan="2"></td>
-          </tr>
-        `;
+            return `
+              <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+                <div class="px-3.5 py-2.5 bg-[#F8FAFC] border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${badgeCls}">${r.jenis}</span>
+                      <span class="text-xs font-bold text-[#111827] truncate">${item.fileName || r.file || '-'}</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-[#475569] mt-1">
+                      Untuk Pembayaran ${r.jenis} Tanggal : <span class="font-extrabold text-[#12A9D2]">${formatDateFullID(r.tanggal)} (${r.tanggal})</span>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${statusCls} shrink-0">${r.status} ✓</span>
+                </div>
+                <div class="divide-y divide-slate-100 text-xs tabular-nums">
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-3">
+                    <span class="font-semibold text-[#475569]">${lblPokok} :</span>
+                    <span class="font-bold text-[#111827] shrink-0">Rp ${formatNum(r.pokok)}</span>
+                  </div>
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-3">
+                    <span class="font-semibold text-[#475569]">${lblDenda} :</span>
+                    <span class="font-bold text-amber-600 shrink-0">Rp ${formatNum(r.denda)}</span>
+                  </div>
+                  <div class="px-3.5 py-2.5 bg-[#EEF2FF]/50 flex items-center justify-between gap-3">
+                    <span class="font-extrabold text-[#111827]">JUMLAH TOTAL :</span>
+                    <span class="font-extrabold text-[#4B5FFA] text-sm shrink-0">Rp ${formatNum(r.total)}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        } else {
+          liveWrap.classList.add('hidden');
+          liveList.innerHTML = '';
+        }
       }
 
-      if (errWrap) {
-        if (!errLogs.length) {
-          errWrap.classList.add('hidden');
-          errWrap.innerHTML = '';
-        } else {
-          errWrap.classList.remove('hidden');
-          errWrap.innerHTML = `<div class="text-[11px] font-bold text-rose-600 uppercase tracking-wider">File Gagal Terbaca (${errLogs.length})</div>` +
-            errLogs.map(log => `
-              <div class="p-2.5 rounded-xl bg-white border border-rose-200/80 flex items-center justify-between gap-2 text-xs">
-                <div class="min-w-0">
-                  <div class="font-bold text-[#111827] truncate">${log.file}</div>
-                  <div class="text-[11px] text-rose-600">${log.msg}</div>
-                </div>
-                <span class="font-extrabold text-rose-500 shrink-0">✕</span>
+      if (errBox) {
+        if (errLogs.length) {
+          errBox.classList.remove('hidden');
+          errBox.innerHTML = errLogs.map(e => `
+            <div class="flex items-center justify-between gap-2 text-xs text-rose-700 bg-white px-3 py-2 rounded-xl border border-rose-200">
+              <div class="min-w-0">
+                <div class="font-bold truncate">${e.fileName}</div>
+                <div class="text-[11px] text-rose-500">${e.error}</div>
               </div>
-            `).join('');
+              <span class="font-bold text-rose-500">✕</span>
+            </div>
+          `).join('');
+        } else {
+          errBox.classList.add('hidden');
+          errBox.innerHTML = '';
         }
+      }
+
+      // Gunakan hasil scan sesi ini; jika sesi masih kosong, tampilkan data periode aktif agar langsung terbaca di tabel
+      let rowsToDisplay = okLogs.map(x => {
+        const fresh = state.records.find(r => r.id === x.rec.id) || x.rec;
+        return { ...fresh, file: x.fileName || fresh.file };
+      });
+      if (!rowsToDisplay.length) {
+        rowsToDisplay = getFilteredPeriodRecords('ALL');
+      }
+      rowsToDisplay.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+
+      if (!rowsToDisplay.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-[#94A3B8]">Belum ada file yang dipindai pada sesi ini.</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      const totPokok = rowsToDisplay.reduce((s, r) => s + r.pokok, 0);
+      const totDenda = rowsToDisplay.reduce((s, r) => s + r.denda, 0);
+      const grandTotal = rowsToDisplay.reduce((s, r) => s + r.total, 0);
+
+      tbody.innerHTML = rowsToDisplay.map((r, idx) => {
+        const kontrib = grandTotal > 0 ? ((r.total / grandTotal) * 100).toFixed(2) : '0.00';
+        const rasio = r.total > 0 ? ((r.denda / r.total) * 100).toFixed(2) : '0.00';
+        const statusCls = r.status === 'Valid' ? 'bg-emerald-50 text-[#0A8742]' : 'bg-amber-50 text-amber-600';
+        const jenisCls = r.jenis === 'BBNKB' ? 'bg-emerald-50 text-[#0A8742]' : 'bg-[#EEF2FF] text-[#4B5FFA]';
+        return `
+          <tr class="hover:bg-[#F8FAFC] transition-colors">
+            <td class="py-3 px-4">${idx + 1}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-[#111827]">${formatDateFullID(r.tanggal)}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${jenisCls}">${r.jenis}</span>
+              </div>
+              ${r.file ? `<div class="text-[10px] text-[#94A3B8] truncate max-w-[210px]">${r.file}</div>` : ''}
+            </td>
+            <td class="py-3 px-4 text-right">${formatNum(r.pokok)}</td>
+            <td class="py-3 px-4 text-right">${formatNum(r.denda)}</td>
+            <td class="py-3 px-4 text-right font-bold text-[#111827]">${formatNum(r.total)}</td>
+            <td class="py-3 px-4 text-right">${kontrib}%</td>
+            <td class="py-3 px-4 text-right">${rasio}%</td>
+            <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${r.status}</span></td>
+            <td class="py-3 px-4 text-center">
+              <div class="flex items-center justify-center gap-1.5">
+                <button type="button" onclick="openEditModal('${r.id}')" class="px-2 py-1 rounded-lg bg-[#EEF2FF] text-[#4B5FFA] hover:bg-[#4B5FFA] hover:text-white text-[11px] font-bold">Edit</button>
+                <button type="button" onclick="confirmDeleteRecord('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-[11px] font-bold">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const rasioTot = grandTotal > 0 ? ((totDenda / grandTotal) * 100).toFixed(2) : '0.00';
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="py-3.5 px-4">TOTAL KESELURUHAN (${rowsToDisplay.length} DATA)</td>
+          <td class="py-3.5 px-4 text-right">${formatNum(totPokok)}</td>
+          <td class="py-3.5 px-4 text-right">${formatNum(totDenda)}</td>
+          <td class="py-3.5 px-4 text-right">${formatNum(grandTotal)}</td>
+          <td class="py-3.5 px-4 text-right">100.00%</td>
+          <td class="py-3.5 px-4 text-right">${rasioTot}%</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+    }
+
+    function clearSessionLog() {
+      state.sessionLogs = [];
+      const progWrap = document.getElementById('batch-progress-wrap');
+      const liveWrap = document.getElementById('batch-live-results');
+      progWrap?.classList.add('hidden');
+      liveWrap?.classList.add('hidden');
+      renderSessionLog();
+      showToast('Log pembacaan sesi berhasil dibersihkan.', 'info');
+    }
+
+    function updateManualValidation() {
+      const pokok = parseSafeNumber(document.getElementById('man-pokok')?.value);
+      const denda = parseSafeNumber(document.getElementById('man-denda')?.value);
+      const totalEl = document.getElementById('man-total');
+      const total = parseSafeNumber(totalEl?.value);
+      const badge = document.getElementById('man-valid-badge');
+      if (!badge) return;
+
+      if (!pokok && !denda && !total) {
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4F7FE] text-[#94A3B8]';
+        badge.textContent = 'Menunggu angka';
+        return;
+      }
+      if (pokok + denda === total) {
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#0A8742]';
+        badge.textContent = 'Valid ✓';
+      } else {
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600';
+        badge.textContent = `Selisih Rp ${formatNum(Math.abs(total - (pokok + denda)))}`;
       }
     }
 
-    async function saveRecordData(rec, silent = false) {
+    // =========================================================================
+    // CRUD DATA STS (SIMPAN, EDIT, HAPUS, RESET)
+    // =========================================================================
+    async function saveRecordData(record, silent = false) {
+      const rec = normalizeRecord(record);
       const idx = state.records.findIndex(r => r.id === rec.id);
       if (idx >= 0) state.records[idx] = rec;
       else state.records.push(rec);
       saveLocal();
 
       if (!IS_PREVIEW) {
-        const res = await callGAS({ action: 'saveRecord', record: rec });
-        if (!res || !res.success) {
-          showToast((res && res.message) || 'Gagal menyimpan ke Google Sheets.', 'error');
+        try {
+          await callGAS({ action: 'saveRecord', record: rec });
+        } catch (err) {
+          if (!silent) showToast('Tersimpan lokal, gagal kirim ke Sheets: ' + err.message, 'warning');
         }
       }
       if (!silent) {
         populatePeriodDropdown();
         renderAllViews();
       }
-    }
-
-    async function handleManualSubmit(e) {
-      e.preventDefault();
-      if (!requireAdmin('menyimpan data STS')) return;
-      const jenis = document.getElementById('man-jenis').value;
-      const tanggal = document.getElementById('man-tanggal').value;
-      const pokok = parseSafeNumber(document.getElementById('man-pokok').value);
-      const denda = parseSafeNumber(document.getElementById('man-denda').value);
-      const total = parseSafeNumber(document.getElementById('man-total').value);
-      const rec = normalizeRecord({ jenis, tanggal, periode: tanggal.slice(0, 7), pokok, denda, total, file: 'input-manual' });
-      state.activePeriod = rec.periode;
-      activeDateFilter = '';
-      await saveRecordData(rec);
-      e.target.reset();
-      updateManualValidation();
-      showToast(`Data ${rec.jenis} (${formatDateFullID(rec.tanggal)}) berhasil disimpan ke Rekap ${rec.jenis}.`, 'success');
     }
 
     function openEditModal(id) {
@@ -3922,50 +4122,21 @@
       document.getElementById('edit-modal')?.classList.add('hidden');
     }
 
-    async function handleEditSubmit(e) {
-      e.preventDefault();
-      const oldId = document.getElementById('edit-id').value;
-      const jenis = document.getElementById('edit-jenis').value;
-      const tanggal = document.getElementById('edit-tanggal').value;
-      const pokok = parseSafeNumber(document.getElementById('edit-pokok').value);
-      const denda = parseSafeNumber(document.getElementById('edit-denda').value);
-      const total = parseSafeNumber(document.getElementById('edit-total').value);
-      const newId = `${jenis}-${tanggal}`;
-
-      if (oldId && oldId !== newId) {
-        state.records = state.records.filter(r => r.id !== oldId);
-        if (!IS_PREVIEW) {
-          try { await callGAS({ action: 'deleteRecord', id: oldId }); } catch (ignore) {}
-        }
-      }
-
-      const rec = normalizeRecord({ id: newId, jenis, tanggal, periode: tanggal.slice(0, 7), pokok, denda, total });
-      await saveRecordData(rec);
-      const logIdx = state.sessionLogs.findIndex(l => l.ok && (l.id === oldId || l.id === newId));
-      if (logIdx >= 0) {
-        state.sessionLogs[logIdx] = { ...state.sessionLogs[logIdx], id: rec.id, jenis: rec.jenis, tanggal: rec.tanggal, pokok: rec.pokok, denda: rec.denda, total: rec.total, status: rec.status };
-        renderSessionLog();
-      }
-      closeEditModal();
-      showToast('Perubahan data STS berhasil disimpan.', 'success');
-    }
-
     function confirmDeleteRecord(id) {
       if (!requireAdmin('menghapus data STS')) return;
       const rec = state.records.find(r => r.id === id);
       if (!rec) return;
       showConfirm({
-        title: `Hapus Data ${rec.jenis}?`,
-        desc: `Data ${rec.jenis} tanggal ${formatDateFullID(rec.tanggal)} senilai Rp ${formatNum(rec.total)} akan dihapus permanen.`,
+        title: 'Hapus Data STS?',
+        desc: `Data ${rec.jenis} tanggal ${formatDateFullID(rec.tanggal)} sebesar Rp ${formatNum(rec.total)} akan dihapus permanen.`,
         okText: 'Ya, Hapus',
         onOk: async () => {
           state.records = state.records.filter(r => r.id !== id);
-          state.sessionLogs = state.sessionLogs.filter(l => l.id !== id);
+          state.sessionLogs = state.sessionLogs.filter(x => !(x.ok && x.rec && x.rec.id === id));
           saveLocal();
           if (!IS_PREVIEW) {
             try { await callGAS({ action: 'deleteRecord', id }); } catch (ignore) {}
           }
-          renderSessionLog();
           renderAllViews();
           showToast('Data STS berhasil dihapus.', 'success');
         }
@@ -3974,18 +4145,21 @@
 
     function confirmResetCategory(jenis) {
       if (!requireAdmin('mereset data periode')) return;
-      const label = jenis === 'ALL' ? 'seluruh data PKB & BBNKB' : `data ${jenis}`;
+      const label = jenis === 'ALL' ? 'seluruh data PKB & BBNKB' : `seluruh data ${jenis}`;
       showConfirm({
         title: `Reset ${jenis === 'ALL' ? 'Periode Aktif' : jenis}?`,
-        desc: `Anda akan menghapus ${label} pada periode ${formatPeriodLabel(state.activePeriod)}.`,
+        desc: `Apakah Anda yakin ingin menghapus ${label} pada periode ${formatPeriodLabel(state.activePeriod)}?`,
         okText: 'Ya, Reset',
         onOk: async () => {
           state.records = state.records.filter(r => {
             if (!matchesActivePeriod(r)) return true;
-            return jenis !== 'ALL' && r.jenis !== jenis;
+            if (jenis === 'ALL') return false;
+            return r.jenis !== jenis;
           });
           saveLocal();
-          if (!IS_PREVIEW) await callGAS({ action: 'resetPeriod', periode: state.activePeriod, jenis });
+          if (!IS_PREVIEW) {
+            try { await callGAS({ action: 'resetPeriod', periode: state.activePeriod, jenis }); } catch (ignore) {}
+          }
           renderAllViews();
           showToast(`Berhasil mereset ${label}.`, 'success');
         }
@@ -3993,7 +4167,13 @@
     }
 
     function loadDemoData() {
-      state.records = getSampleRecords();
+      if (!requireAdmin('memuat data sampel')) return;
+      const samples = getSampleRecords();
+      samples.forEach(s => {
+        const idx = state.records.findIndex(r => r.id === s.id);
+        if (idx >= 0) state.records[idx] = s;
+        else state.records.push(s);
+      });
       state.activePeriod = '2026-05';
       saveLocal();
       populatePeriodDropdown();
@@ -4002,107 +4182,19 @@
     }
 
     // =========================================================================
-    // UPLOAD PDF WILAYAH & MODAL INPUT/EDIT WILAYAH MANUAL
+    // CRUD & UPLOAD PDF REALISASI WILAYAH KABUPATEN / KOTA
     // =========================================================================
-    async function handleWilayahPDF(file) {
-      if (!requireAdmin('mengunggah PDF Realisasi Wilayah')) return;
-      if (!file) return;
-      const statusEl = document.getElementById('wilayah-upload-status');
-      if (statusEl) statusEl.textContent = `Membaca ${file.name}...`;
-
-      try {
-        const fullText = await extractTextFromPDF(file);
-        const yearMatch = fullText.match(/TAHUN\s+(20\d{2})/i) || file.name.match(/(20\d{2})/);
-        const tahun = yearMatch ? yearMatch[1] : (state.wilayahYear || '2026');
-
-        // Deteksi blok masing-masing dari 6 Kab/Kota lintas halaman
-        const markers = [
-          { name: 'KOTA GORONTALO', re: /KOTA\s+GORONTALO/gi },
-          { name: 'KAB. GORONTALO UTARA', re: /KAB(?:UPATEN|\.)?\s+GORONTALO\s+UTARA|GORUT/gi },
-          { name: 'KAB. BONE BOLANGO', re: /KAB(?:UPATEN|\.)?\s+BONE\s*BOLANGO|BONE\s*BOLANGO|BONBOL/gi },
-          { name: 'KAB. BOALEMO', re: /KAB(?:UPATEN|\.)?\s+BOALEMO|BOALEMO/gi },
-          { name: 'KAB. POHUWATO', re: /KAB(?:UPATEN|\.)?\s+POHUWATO|POHUWATO/gi },
-          { name: 'KAB. GORONTALO', re: /KAB(?:UPATEN|\.)?\s+GORONTALO(?!\s+UTARA)/gi }
-        ];
-
-        const foundPositions = [];
-        markers.forEach(mk => {
-          let m;
-          while ((m = mk.re.exec(fullText)) !== null) {
-            foundPositions.push({ name: mk.name, index: m.index });
-          }
-        });
-        foundPositions.sort((a, b) => a.index - b.index);
-
-        const extractedMap = {};
-        for (let i = 0; i < foundPositions.length; i++) {
-          const cur = foundPositions[i];
-          const nextIdx = (i + 1 < foundPositions.length) ? foundPositions[i + 1].index : fullText.length;
-          const segment = fullText.slice(cur.index, Math.min(nextIdx, cur.index + 3500));
-
-          const subMatch = segment.match(/SUB\s*JUMLAH([\s\S]{0,600})/i);
-          if (!subMatch) continue;
-          const nums = subMatch[1].match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+|\b0\b/g) || [];
-          if (nums.length >= 10) {
-            const pkbTarget = parseSafeNumber(nums[0]);
-            const pkbPokok = parseSafeNumber(nums[1]);
-            const pkbDenda = parseSafeNumber(nums[2]);
-            const pkbJumlah = parseSafeNumber(nums[3]) || (pkbPokok + pkbDenda);
-            const pkbPersen = Number(String(nums[4]).replace(/\./g, '').replace(',', '.')) || (pkbTarget > 0 ? Number(((pkbJumlah / pkbTarget) * 100).toFixed(2)) : 0);
-
-            const bbnTarget = parseSafeNumber(nums[5]);
-            const bbnPokok = parseSafeNumber(nums[6]);
-            const bbnDenda = parseSafeNumber(nums[7]);
-            const bbnJumlah = parseSafeNumber(nums[8]) || (bbnPokok + bbnDenda);
-            const bbnPersen = Number(String(nums[9]).replace(/\./g, '').replace(',', '.')) || (bbnTarget > 0 ? Number(((bbnJumlah / bbnTarget) * 100).toFixed(2)) : 0);
-
-            extractedMap[cur.name] = normalizeRegionalRecord({
-              tahun, wilayah: cur.name,
-              pkbTarget, pkbPokok, pkbDenda, pkbJumlah, pkbPersen,
-              bbnTarget, bbnPokok, bbnDenda, bbnJumlah, bbnPersen,
-              file: file.name
-            });
-          }
-        }
-
-        const batch = Object.values(extractedMap);
-        if (!batch.length) {
-          if (statusEl) statusEl.textContent = 'Tidak ditemukan baris SUB JUMLAH wilayah pada PDF. Gunakan Input / Edit Wilayah.';
-          showToast('Format PDF wilayah tidak terdeteksi otomatis. Silakan gunakan Input / Edit Wilayah.', 'warning');
-          return;
-        }
-
-        await saveRegionalBatchData(batch);
-        state.wilayahYear = tahun;
-        if (statusEl) statusEl.textContent = `Berhasil membaca & menyimpan ${batch.length} wilayah untuk Tahun ${tahun}.`;
-        showToast(`${batch.length} data wilayah Tahun ${tahun} berhasil disimpan!`, 'success');
-      } catch (err) {
-        if (statusEl) statusEl.textContent = 'Gagal membaca PDF: ' + err.message;
-        showToast('Gagal memproses PDF wilayah: ' + err.message, 'error');
-      }
-    }
-
-    async function saveRegionalBatchData(batch) {
-      batch.forEach(rec => {
-        const idx = state.regionalRecords.findIndex(r => r.id === rec.id || (String(r.tahun) === String(rec.tahun) && standardizeWilayahName(r.wilayah) === rec.wilayah));
-        if (idx >= 0) state.regionalRecords[idx] = rec;
-        else state.regionalRecords.push(rec);
-      });
-      saveLocal();
-      if (!IS_PREVIEW) {
-        const res = await callGAS({ action: 'saveRegionalBatch', records: batch });
-        if (!res || !res.success) showToast((res && res.message) || 'Gagal simpan wilayah ke Google Sheets.', 'error');
-      }
-      populatePeriodDropdown();
-      renderAllViews();
-    }
-
-    function openWilayahModal(wilayahName = 'KAB. BONE BOLANGO') {
-      if (!requireAdmin('menginput atau mengedit realisasi wilayah')) return;
+    function openWilayahModal(wilayahName = '') {
+      if (!requireAdmin('mengelola data realisasi wilayah')) return;
+      const modal = document.getElementById('wilayah-modal');
+      if (!modal) return;
       document.getElementById('wm-tahun').value = state.wilayahYear || '2026';
-      document.getElementById('wm-wilayah').value = standardizeWilayahName(wilayahName);
+      if (wilayahName) {
+        document.getElementById('wm-wilayah').value = standardizeWilayahName(wilayahName);
+      }
       prefillWilayahModalFields();
-      document.getElementById('wilayah-modal').classList.remove('hidden');
+      modal.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function closeWilayahModal() {
@@ -4110,63 +4202,179 @@
     }
 
     function prefillWilayahModalFields() {
-      const tahun = document.getElementById('wm-tahun').value.trim();
-      const wilayah = standardizeWilayahName(document.getElementById('wm-wilayah').value);
-      const found = state.regionalRecords.find(r => String(r.tahun) === tahun && standardizeWilayahName(r.wilayah) === wilayah);
-      document.getElementById('wm-pkb-target').value = found ? found.pkbTarget : '';
-      document.getElementById('wm-pkb-jumlah').value = found ? found.pkbJumlah : '';
-      document.getElementById('wm-pkb-pokok').value = found ? found.pkbPokok : '';
-      document.getElementById('wm-pkb-denda').value = found ? found.pkbDenda : '';
-      document.getElementById('wm-bbn-target').value = found ? found.bbnTarget : '';
-      document.getElementById('wm-bbn-jumlah').value = found ? found.bbnJumlah : '';
-      document.getElementById('wm-bbn-pokok').value = found ? found.bbnPokok : '';
-      document.getElementById('wm-bbn-denda').value = found ? found.bbnDenda : '';
+      const yr = document.getElementById('wm-tahun')?.value || state.wilayahYear || '2026';
+      const wil = standardizeWilayahName(document.getElementById('wm-wilayah')?.value || '');
+      const existing = state.regionalRecords.find(r => String(r.tahun) === String(yr) && standardizeWilayahName(r.wilayah) === wil);
+      document.getElementById('wm-pkb-target').value = existing ? existing.pkbTarget : 0;
+      document.getElementById('wm-pkb-jumlah').value = existing ? existing.pkbJumlah : 0;
+      document.getElementById('wm-pkb-pokok').value = existing ? existing.pkbPokok : '';
+      document.getElementById('wm-pkb-denda').value = existing ? existing.pkbDenda : '';
+      document.getElementById('wm-bbn-target').value = existing ? existing.bbnTarget : 0;
+      document.getElementById('wm-bbn-jumlah').value = existing ? existing.bbnJumlah : 0;
+      document.getElementById('wm-bbn-pokok').value = existing ? existing.bbnPokok : '';
+      document.getElementById('wm-bbn-denda').value = existing ? existing.bbnDenda : '';
     }
 
-    async function handleWilayahManualSubmit(e) {
-      e.preventDefault();
-      const tahun = document.getElementById('wm-tahun').value.trim() || '2026';
-      const wilayah = standardizeWilayahName(document.getElementById('wm-wilayah').value);
-      const pkbTarget = parseSafeNumber(document.getElementById('wm-pkb-target').value);
-      const pkbJumlah = parseSafeNumber(document.getElementById('wm-pkb-jumlah').value);
-      const pkbPokok = parseSafeNumber(document.getElementById('wm-pkb-pokok').value) || pkbJumlah;
-      const pkbDenda = parseSafeNumber(document.getElementById('wm-pkb-denda').value);
-      const bbnTarget = parseSafeNumber(document.getElementById('wm-bbn-target').value);
-      const bbnJumlah = parseSafeNumber(document.getElementById('wm-bbn-jumlah').value);
-      const bbnPokok = parseSafeNumber(document.getElementById('wm-bbn-pokok').value) || bbnJumlah;
-      const bbnDenda = parseSafeNumber(document.getElementById('wm-bbn-denda').value);
-
-      const rec = normalizeRegionalRecord({
-        tahun, wilayah,
-        pkbTarget, pkbPokok, pkbDenda, pkbJumlah,
-        bbnTarget, bbnPokok, bbnDenda, bbnJumlah,
-        file: 'input-manual'
+    async function saveRegionalBatchData(items) {
+      const normalized = items.map(normalizeRegionalRecord);
+      normalized.forEach(item => {
+        const idx = state.regionalRecords.findIndex(r => String(r.tahun) === String(item.tahun) && standardizeWilayahName(r.wilayah) === item.wilayah);
+        if (idx >= 0) state.regionalRecords[idx] = item;
+        else state.regionalRecords.push(item);
       });
-      await saveRegionalBatchData([rec]);
-      closeWilayahModal();
-      showToast(`Realisasi ${wilayah} Tahun ${tahun} berhasil disimpan.`, 'success');
-    }
-
-    function loadSampleWilayahData() {
-      state.regionalRecords = getSampleRegionalRecords();
-      state.wilayahYear = '2026';
       saveLocal();
+      if (!IS_PREVIEW) {
+        try { await callGAS({ action: 'saveRegionalBatch', records: normalized }); } catch (ignore) {}
+      }
       populatePeriodDropdown();
       renderAllViews();
-      showToast('Data sampel 6 Kabupaten/Kota 2026 dimuat.', 'success');
+    }
+
+    async function handleWilayahPDF(file) {
+      if (!requireAdmin('mengunggah PDF realisasi wilayah')) return;
+      const statusEl = document.getElementById('wilayah-upload-status');
+      if (statusEl) statusEl.textContent = `Membaca file ${file.name}...`;
+      try {
+        const pdfStruct = await extractPDFStructured(file);
+        const fullText = pdfStruct.text || '';
+        const yearMatch = fullText.match(/TAHUN\s*:?\s*(20\d{2})/i) || String(file.name || '').match(/-(20\d{2})-/);
+        const yr = yearMatch ? yearMatch[1] : (state.wilayahYear || '2026');
+
+        const detectWilayahInText = (txt) => {
+          const u = String(txt || '').toUpperCase();
+          if (/KOTA\s*GORONTALO/.test(u)) return 'KOTA GORONTALO';
+          if (/KAB(?:\.|UPATEN)?\s*GORUT|\bGORUT\b|GORONTALO\s*UTARA/.test(u)) return 'KAB. GORONTALO UTARA';
+          if (/BONE\s*BOLANGO|BONBOL|SUWAWA/.test(u)) return 'KAB. BONE BOLANGO';
+          if (/BOALEMO/.test(u)) return 'KAB. BOALEMO';
+          if (/POHUWATO/.test(u)) return 'KAB. POHUWATO';
+          if (/KAB(?:\.|UPATEN)?\s*GORONTALO(?!\s*UTARA)/.test(u)) return 'KAB. GORONTALO';
+          return '';
+        };
+
+        // Ekstrak token angka Rupiah dari baris SUB JUMLAH (abaikan angka persentase bertanda koma seperti 102,48 / 101,9)
+        const extractSubJumlahValues = (lineStr) => {
+          const clean = String(lineStr || '').replace(/SUB\s*\.?\s*JUMLAH/i, ' ').trim();
+          const tokens = clean.split(/\s+/).filter(Boolean);
+          const rpVals = [];
+          const pctVals = [];
+          tokens.forEach(tok => {
+            const t = tok.replace(/%$/, '').trim();
+            if (/^\d{1,3},\d{1,2}$/.test(t)) {
+              pctVals.push(Number(t.replace(',', '.')) || 0);
+            } else if (/^\d{1,3}(?:\.\d{3})+$/.test(t) || t === '0') {
+              rpVals.push(parseSafeNumber(t));
+            }
+          });
+          return { rpVals, pctVals };
+        };
+
+        // Cocokkan 4 angka per blok (Target, Pokok, Denda, Jumlah) dengan verifikasi Pokok + Denda = Jumlah
+        const parseFourBlock = (arr) => {
+          if (!arr || arr.length < 4) return null;
+          const target = arr[0] || 0;
+          const a = arr[1] || 0;
+          const b = arr[2] || 0;
+          const jumlah = arr[3] || 0;
+          let pokok = a;
+          let denda = b;
+          if (a + b === jumlah && a < b) {
+            pokok = b;
+            denda = a;
+          }
+          return { target, pokok, denda, jumlah };
+        };
+
+        const parsedMap = {};
+        const pages = pdfStruct.pages || [];
+
+        pages.forEach(pg => {
+          const pageLines = (pg.buckets || []).map(b =>
+            [...b.items].sort((a, c) => a.x - c.x).map(it => it.str).join(' ').replace(/\s+/g, ' ').trim()
+          ).filter(Boolean);
+          const pageText = pageLines.join('\n');
+          const wilayahName = detectWilayahInText(pageText);
+          if (!wilayahName) return;
+
+          // Cari baris SUB JUMLAH pada halaman wilayah ini (bukan baris JUMLAH total provinsi)
+          const subLineIdx = pageLines.findIndex(l => /^SUB\s*\.?\s*JUMLAH\b/i.test(l) || /\bSUB\s*\.?\s*JUMLAH\b/i.test(l));
+          if (subLineIdx === -1) return;
+
+          // Gabungkan baris SUB JUMLAH (dan baris tetangga jika angka terpecah ke baris berikutnya)
+          let combinedSubLine = pageLines[subLineIdx];
+          let { rpVals, pctVals } = extractSubJumlahValues(combinedSubLine);
+          if (rpVals.length < 8 && subLineIdx + 1 < pageLines.length && !/^\s*JUMLAH\b/i.test(pageLines[subLineIdx + 1])) {
+            const nextRes = extractSubJumlahValues(pageLines[subLineIdx + 1]);
+            if (rpVals.length + nextRes.rpVals.length <= 10) {
+              rpVals = rpVals.concat(nextRes.rpVals);
+              pctVals = pctVals.concat(nextRes.pctVals);
+            }
+          }
+
+          if (rpVals.length >= 8) {
+            const pkbBlk = parseFourBlock(rpVals.slice(0, 4));
+            const bbnBlk = parseFourBlock(rpVals.slice(4, 8));
+            if (pkbBlk && bbnBlk) {
+              const pkbPersen = pkbBlk.target > 0
+                ? Number(((pkbBlk.jumlah / pkbBlk.target) * 100).toFixed(2))
+                : (pctVals[0] || 0);
+              const bbnPersen = bbnBlk.target > 0
+                ? Number(((bbnBlk.jumlah / bbnBlk.target) * 100).toFixed(2))
+                : (pctVals[1] || 0);
+
+              parsedMap[wilayahName] = {
+                tahun: yr,
+                wilayah: wilayahName,
+                pkbTarget: pkbBlk.target,
+                pkbPokok: pkbBlk.pokok,
+                pkbDenda: pkbBlk.denda,
+                pkbJumlah: pkbBlk.jumlah,
+                pkbPersen,
+                bbnTarget: bbnBlk.target,
+                bbnPokok: bbnBlk.pokok,
+                bbnDenda: bbnBlk.denda,
+                bbnJumlah: bbnBlk.jumlah,
+                bbnPersen,
+                file: file.name
+              };
+            }
+          }
+        });
+
+        const parsed = Object.values(parsedMap);
+
+        if (!parsed.length) {
+          throw new Error('Tidak ditemukan baris SUB JUMLAH untuk 6 Kabupaten/Kota di dalam PDF. Gunakan tombol Input / Edit Wilayah untuk mengisi manual.');
+        }
+        state.wilayahYear = yr;
+        await saveRegionalBatchData(parsed);
+        if (statusEl) statusEl.textContent = `Berhasil membaca ${parsed.length} dari 6 wilayah dari ${file.name} (Tahun ${yr}).`;
+        showToast(`${parsed.length} data wilayah berhasil dibaca & disimpan.`, 'success');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err.message;
+        showToast(err.message, 'warning');
+      }
+    }
+
+    async function loadSampleWilayahData() {
+      if (!requireAdmin('memuat data sampel wilayah')) return;
+      state.wilayahYear = '2026';
+      await saveRegionalBatchData(getSampleRegionalRecords());
+      showToast('Data sampel realisasi wilayah 2026 berhasil dimuat.', 'success');
     }
 
     function confirmResetWilayah() {
       if (!requireAdmin('mereset data wilayah')) return;
       const yr = state.wilayahYear || '2026';
       showConfirm({
-        title: `Reset Data Wilayah Tahun ${yr}?`,
-        desc: `Seluruh data realisasi Kabupaten/Kota Tahun ${yr} akan dihapus.`,
+        title: `Reset Realisasi Wilayah ${yr}?`,
+        desc: `Seluruh data realisasi Kabupaten/Kota untuk Tahun ${yr} akan dihapus.`,
         okText: 'Ya, Reset',
         onOk: async () => {
           state.regionalRecords = state.regionalRecords.filter(r => String(r.tahun) !== String(yr));
           saveLocal();
-          if (!IS_PREVIEW) await callGAS({ action: 'resetRegionalYear', tahun: yr });
+          if (!IS_PREVIEW) {
+            try { await callGAS({ action: 'resetRegionalYear', tahun: yr }); } catch (ignore) {}
+          }
           renderAllViews();
           showToast(`Data wilayah Tahun ${yr} berhasil direset.`, 'success');
         }
@@ -4174,7 +4382,7 @@
     }
 
     // =========================================================================
-    // EKSPOR EXCEL (.XLSX) & CETAK LAPORAN PDF
+    // EKSPOR EXCEL (.XLSX) — PKB, BBNKB, LAPORAN PIMPINAN, REALISASI WILAYAH
     // =========================================================================
     async function downloadWorkbook(wb, filename) {
       const buffer = await wb.xlsx.writeBuffer();
@@ -4185,8 +4393,8 @@
       a.download = filename;
       document.body.appendChild(a);
       a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     async function exportToExcel(jenis) {
@@ -4196,75 +4404,50 @@
       }
       const recs = getFilteredPeriodRecords(jenis);
       if (!recs.length) {
-        showToast(`Belum ada data ${jenis} untuk diekspor pada periode ini.`, 'warning');
+        showToast(`Tidak ada data ${jenis} pada periode ${formatPeriodLabel(state.activePeriod)}.`, 'warning');
         return;
       }
       const wb = new ExcelJS.Workbook();
-      const wsSum = wb.addWorksheet('Ringkasan');
-      const wsDet = wb.addWorksheet('Rincian_Harian');
+      const ws1 = wb.addWorksheet('Ringkasan');
+      const ws2 = wb.addWorksheet('Rincian_Harian');
 
-      wsDet.columns = [
-        { header: 'No', key: 'no', width: 6 },
-        { header: 'Tanggal', key: 'tanggal', width: 18 },
-        { header: `Pendapatan ${jenis} (Rp)`, key: 'pokok', width: 22 },
-        { header: `Denda ${jenis} (Rp)`, key: 'denda', width: 20 },
-        { header: 'Total Pendapatan (Rp)', key: 'total', width: 22 },
-        { header: 'Kontribusi (%)', key: 'kontrib', width: 15 },
-        { header: 'Rasio Denda (%)', key: 'rasio', width: 15 }
-      ];
-      wsDet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      wsDet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: jenis === 'PKB' ? 'FF12A9D2' : 'FF0A8742' } };
+      const totalPokok = recs.reduce((s, r) => s + r.pokok, 0);
+      const totalDenda = recs.reduce((s, r) => s + r.denda, 0);
+      const grandTotal = recs.reduce((s, r) => s + r.total, 0);
 
-      const lastDataRow = recs.length + 1;
-      const totalRowIdx = lastDataRow + 1;
+      ws1.addRow([state.settings.instansi]);
+      ws1.addRow([`RINGKASAN REKAPITULASI PENDAPATAN ${jenis} — PERIODE ${formatPeriodLabel(state.activePeriod).toUpperCase()}`]);
+      ws1.addRow([]);
+      ws1.addRow(['Uraian', 'Nilai']);
+      ws1.addRow([`Total Pendapatan Pokok ${jenis} (Rp)`, totalPokok]);
+      ws1.addRow([`Total Pendapatan Denda ${jenis} (Rp)`, totalDenda]);
+      ws1.addRow([`Grand Total Pendapatan ${jenis} (Rp)`, grandTotal]);
+      ws1.addRow(['Jumlah Hari Transaksi', recs.length]);
+      ws1.addRow(['Rata-rata Harian (Rp)', Math.round(grandTotal / recs.length)]);
+      ws1.columns = [{ width: 38 }, { width: 24 }];
+      ws1.getRow(1).font = { bold: true, size: 13 };
+      ws1.getRow(2).font = { bold: true, size: 11 };
+      ws1.getRow(4).font = { bold: true };
+      [5, 6, 7, 9].forEach(rIdx => { ws1.getCell(`B${rIdx}`).numFmt = '#,##0'; });
 
+      ws2.addRow(['No', 'Tanggal', `Pendapatan ${jenis} (Rp)`, `Denda ${jenis} (Rp)`, 'Total Pendapatan (Rp)', 'Kontribusi (%)', 'Rasio Denda (%)', 'Status']);
+      ws2.getRow(1).font = { bold: true };
       recs.forEach((r, idx) => {
-        const rowNum = idx + 2;
-        const row = wsDet.addRow({
-          no: idx + 1,
-          tanggal: r.tanggal,
-          pokok: r.pokok,
-          denda: r.denda,
-          total: { formula: `C${rowNum}+D${rowNum}` },
-          kontrib: { formula: `IF($E$${totalRowIdx}>0,E${rowNum}/$E$${totalRowIdx},0)` },
-          rasio: { formula: `IF(E${rowNum}>0,D${rowNum}/E${rowNum},0)` }
-        });
-        row.getCell(3).numFmt = '#,##0';
-        row.getCell(4).numFmt = '#,##0';
-        row.getCell(5).numFmt = '#,##0';
-        row.getCell(6).numFmt = '0.00%';
-        row.getCell(7).numFmt = '0.00%';
+        const kontrib = grandTotal > 0 ? Number(((r.total / grandTotal) * 100).toFixed(2)) : 0;
+        const rasio = r.total > 0 ? Number(((r.denda / r.total) * 100).toFixed(2)) : 0;
+        const row = ws2.addRow([idx + 1, formatDateFullID(r.tanggal), r.pokok, r.denda, r.total, kontrib, rasio, r.status]);
+        [3, 4, 5].forEach(c => { row.getCell(c).numFmt = '#,##0'; });
       });
-
-      const totRow = wsDet.addRow({
-        no: '',
-        tanggal: 'TOTAL KESELURUHAN',
-        pokok: { formula: `SUM(C2:C${lastDataRow})` },
-        denda: { formula: `SUM(D2:D${lastDataRow})` },
-        total: { formula: `SUM(E2:E${lastDataRow})` },
-        kontrib: { formula: `SUM(F2:F${lastDataRow})` },
-        rasio: { formula: `IF(E${totalRowIdx}>0,D${totalRowIdx}/E${totalRowIdx},0)` }
-      });
+      const totRow = ws2.addRow(['', 'TOTAL KESELURUHAN', totalPokok, totalDenda, grandTotal, 100, grandTotal > 0 ? Number(((totalDenda / grandTotal) * 100).toFixed(2)) : 0, '']);
       totRow.font = { bold: true };
-      [3, 4, 5].forEach(c => totRow.getCell(c).numFmt = '#,##0');
-      [6, 7].forEach(c => totRow.getCell(c).numFmt = '0.00%');
+      [3, 4, 5].forEach(c => { totRow.getCell(c).numFmt = '#,##0'; });
+      ws2.columns = [{ width: 6 }, { width: 20 }, { width: 22 }, { width: 20 }, { width: 22 }, { width: 15 }, { width: 15 }, { width: 12 }];
 
-      wsSum.columns = [{ width: 34 }, { width: 24 }];
-      wsSum.addRow([`REKAPITULASI PENDAPATAN ${jenis} — ${formatPeriodLabel(state.activePeriod).toUpperCase()}`]).font = { bold: true, size: 13 };
-      wsSum.addRow([state.settings.instansi]).font = { italic: true };
-      wsSum.addRow([]);
-      wsSum.addRow(['Total Pendapatan Pokok', { formula: `Rincian_Harian!C${totalRowIdx}` }]).getCell(2).numFmt = '#,##0';
-      wsSum.addRow(['Total Pendapatan Denda', { formula: `Rincian_Harian!D${totalRowIdx}` }]).getCell(2).numFmt = '#,##0';
-      const gRow = wsSum.addRow(['Grand Total Pendapatan', { formula: `Rincian_Harian!E${totalRowIdx}` }]);
-      gRow.font = { bold: true };
-      gRow.getCell(2).numFmt = '#,##0';
-
-      const fname = `Rekap_Pendapatan_${jenis}_${formatPeriodLabel(state.activePeriod).replace(/\s+/g, '_')}.xlsx`;
-      await downloadWorkbook(wb, fname);
-      showToast(`File ${fname} berhasil diunduh.`, 'success');
+      const safePeriod = formatPeriodLabel(state.activePeriod).replace(/\s+/g, '_');
+      await downloadWorkbook(wb, `Rekap_Pendapatan_${jenis}_${safePeriod}.xlsx`);
+      showToast(`File Excel ${jenis} berhasil diunduh.`, 'success');
     }
 
-    // Download Laporan Pimpinan (Excel): Sheet 1 Ringkasan_Tahunan & Sheet 2 Ringkasan_Bulanan (Tema Ungu)
     async function exportAnnualToExcel() {
       if (typeof ExcelJS === 'undefined') {
         showToast('Library ExcelJS belum termuat.', 'error');
@@ -4272,159 +4455,39 @@
       }
       const d = getAnnualMonthlyData(state.annualYear);
       const wb = new ExcelJS.Workbook();
-      const PURPLE_DARK = 'FF4C1D95';
-      const PURPLE_SOFT = 'FFEDE9FE';
-      const BORDER_THIN = {
-        top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-        bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-        left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
-        right: { style: 'thin', color: { argb: 'FFD1D5DB' } }
-      };
-
-      // ===== SHEET 1: Ringkasan_Tahunan =====
       const ws1 = wb.addWorksheet('Ringkasan_Tahunan');
-      ws1.columns = [{ width: 48 }, { width: 24 }, { width: 16 }];
-
-      ws1.mergeCells('A1:C1');
-      ws1.getCell('A1').value = `REKAPITULASI PENDAPATAN STS PKB & BBNKB TAHUN ${d.yr}`;
-      ws1.getCell('A1').font = { bold: true, size: 14, color: { argb: PURPLE_DARK } };
-
-      ws1.mergeCells('A2:C2');
-      ws1.getCell('A2').value = `${state.settings.instansi} | Periode: Januari s.d. Desember ${d.yr}`;
-      ws1.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF475569' } };
-
-      ws1.mergeCells('A4:C4');
-      ws1.getCell('A4').value = 'RINGKASAN KESELURUHAN TAHUNAN (JANUARI S.D. DESEMBER)';
-      ws1.getCell('A4').font = { bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
-      ws1.getCell('A4').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_DARK } };
-
-      const hRow1 = ws1.getRow(5);
-      hRow1.values = ['Uraian Pendapatan', 'Jumlah (Rp)', 'Proporsi (%)'];
-      hRow1.font = { bold: true, color: { argb: 'FF1E293B' } };
-      hRow1.eachCell((c, col) => {
-        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_SOFT } };
-        c.border = BORDER_THIN;
-        c.alignment = { horizontal: col === 1 ? 'left' : 'right', vertical: 'middle' };
-      });
-
-      const sumItems = [
-        ['TOTAL PENDAPATAN PKB POKOK', 'Ringkasan_Bulanan!C17'],
-        ['TOTAL PENDAPATAN DENDA PKB', 'Ringkasan_Bulanan!D17'],
-        ['TOTAL PENDAPATAN BBNKB POKOK', 'Ringkasan_Bulanan!E17'],
-        ['TOTAL PENDAPATAN DENDA BBNKB', 'Ringkasan_Bulanan!F17']
-      ];
-      sumItems.forEach((item, idx) => {
-        const rNum = 6 + idx;
-        const r = ws1.getRow(rNum);
-        r.values = [item[0], { formula: item[1] }, { formula: `IF($B$10>0,B${rNum}/$B$10,0)` }];
-        r.getCell(2).numFmt = '#,##0';
-        r.getCell(3).numFmt = '0.00%';
-        r.eachCell((c, col) => {
-          c.border = BORDER_THIN;
-          c.alignment = { horizontal: col === 1 ? 'left' : 'right', vertical: 'middle' };
-        });
-      });
-
-      const gtRow = ws1.getRow(10);
-      gtRow.values = ['GRAND TOTAL KESELURUHAN (PKB + BBNKB)', { formula: 'SUM(B6:B9)' }, { formula: 'SUM(C6:C9)' }];
-      gtRow.font = { bold: true };
-      gtRow.getCell(2).numFmt = '#,##0';
-      gtRow.getCell(3).numFmt = '0.00%';
-      gtRow.eachCell((c, col) => {
-        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_SOFT } };
-        c.border = BORDER_THIN;
-        c.alignment = { horizontal: col === 1 ? 'left' : 'right', vertical: 'middle' };
-      });
-
-      // ===== SHEET 2: Ringkasan_Bulanan =====
       const ws2 = wb.addWorksheet('Ringkasan_Bulanan');
-      ws2.columns = [
-        { width: 6 },
-        { width: 16 },
-        { width: 22 },
-        { width: 18 },
-        { width: 24 },
-        { width: 18 },
-        { width: 22 },
-        { width: 15 },
-        { width: 15 },
-        { width: 12 }
-      ];
 
-      ws2.mergeCells('A1:J1');
-      ws2.getCell('A1').value = `RINCIAN REKAPITULASI BULANAN (JANUARI S.D. DESEMBER ${d.yr})`;
-      ws2.getCell('A1').font = { bold: true, size: 13, color: { argb: PURPLE_DARK } };
+      ws1.addRow([state.settings.instansi]);
+      ws1.addRow([`LAPORAN PIMPINAN REKAPITULASI PKB & BBNKB TAHUN ${d.yr}`]);
+      ws1.addRow([]);
+      ws1.addRow(['Kategori', 'Total (Rp)']);
+      ws1.addRow(['Total Pendapatan PKB (Pokok + Denda)', d.totPkb]);
+      ws1.addRow(['Total Pendapatan BBNKB (Pokok + Denda)', d.totBbn]);
+      ws1.addRow(['Total Pokok Gabungan', d.totPokok]);
+      ws1.addRow(['Total Denda Gabungan', d.totDenda]);
+      ws1.addRow(['GRAND TOTAL KESELURUHAN', d.grandTotal]);
+      ws1.columns = [{ width: 42 }, { width: 24 }];
+      ws1.getRow(1).font = { bold: true, size: 13 };
+      ws1.getRow(4).font = { bold: true };
+      ws1.getRow(9).font = { bold: true };
+      [5, 6, 7, 8, 9].forEach(r => { ws1.getCell(`B${r}`).numFmt = '#,##0'; });
 
-      ws2.mergeCells('A2:J2');
-      ws2.getCell('A2').value = `Sumber: Surat Tanda Setoran (STS) Gabungan — ${state.settings.instansi}`;
-      ws2.getCell('A2').font = { italic: true, size: 10, color: { argb: 'FF475569' } };
-
-      const hRow2 = ws2.getRow(4);
-      hRow2.values = [
-        'No', 'Bulan', 'Pendapatan PKB (Rp)', 'Denda PKB (Rp)',
-        'Pendapatan BBNKB (Rp)', 'Denda BBNKB (Rp)', 'Total Bulanan (Rp)',
-        'Kontribusi (%)', 'Rasio Denda (%)', 'Hari Scan'
-      ];
-      hRow2.height = 24;
-      hRow2.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      hRow2.eachCell((c) => {
-        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_DARK } };
-        c.border = BORDER_THIN;
-        c.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws2.addRow(['No', 'Bulan', 'Pokok PKB', 'Denda PKB', 'Pokok BBNKB', 'Denda BBNKB', 'Total Bulanan', 'Kontribusi (%)', 'Rasio Denda (%)', 'Hari Scan']);
+      ws2.getRow(1).font = { bold: true };
+      d.months.forEach(m => {
+        const kontrib = d.grandTotal > 0 ? Number(((m.totalBulan / d.grandTotal) * 100).toFixed(2)) : 0;
+        const rasio = m.totalBulan > 0 ? Number((((m.pkbDenda + m.bbnDenda) / m.totalBulan) * 100).toFixed(2)) : 0;
+        const row = ws2.addRow([m.no, m.nama, m.pkbPokok, m.pkbDenda, m.bbnPokok, m.bbnDenda, m.totalBulan, kontrib, rasio, m.hariScan]);
+        [3, 4, 5, 6, 7].forEach(c => { row.getCell(c).numFmt = '#,##0'; });
       });
+      const foot = ws2.addRow(['', `TOTAL ${d.yr}`, d.totPkbPokok, d.totPkbDenda, d.totBbnPokok, d.totBbnDenda, d.grandTotal, 100, d.grandTotal > 0 ? Number(((d.totDenda / d.grandTotal) * 100).toFixed(2)) : 0, d.totalHari]);
+      foot.font = { bold: true };
+      [3, 4, 5, 6, 7].forEach(c => { foot.getCell(c).numFmt = '#,##0'; });
+      ws2.columns = [{ width: 6 }, { width: 15 }, { width: 18 }, { width: 16 }, { width: 18 }, { width: 16 }, { width: 20 }, { width: 15 }, { width: 15 }, { width: 12 }];
 
-      d.months.forEach((m, idx) => {
-        const rNum = 5 + idx;
-        const r = ws2.getRow(rNum);
-        r.values = [
-          m.no,
-          m.nama,
-          m.pkbPokok,
-          m.pkbDenda,
-          m.bbnPokok,
-          m.bbnDenda,
-          { formula: `SUM(C${rNum}:F${rNum})` },
-          { formula: `IF($G$17>0,G${rNum}/$G$17,0)` },
-          { formula: `IF(G${rNum}>0,(D${rNum}+F${rNum})/G${rNum},0)` },
-          m.hariScan
-        ];
-        [3, 4, 5, 6, 7].forEach(col => { r.getCell(col).numFmt = '#,##0'; });
-        [8, 9].forEach(col => { r.getCell(col).numFmt = '0.00%'; });
-        r.eachCell((c, col) => {
-          c.border = BORDER_THIN;
-          c.alignment = {
-            horizontal: (col === 1 || col === 10) ? 'center' : (col === 2 ? 'left' : 'right'),
-            vertical: 'middle'
-          };
-        });
-      });
-
-      ws2.mergeCells('A17:B17');
-      const totRow2 = ws2.getRow(17);
-      totRow2.getCell(1).value = `TOTAL KESELURUHAN (${d.yr})`;
-      totRow2.getCell(3).value = { formula: 'SUM(C5:C16)' };
-      totRow2.getCell(4).value = { formula: 'SUM(D5:D16)' };
-      totRow2.getCell(5).value = { formula: 'SUM(E5:E16)' };
-      totRow2.getCell(6).value = { formula: 'SUM(F5:F16)' };
-      totRow2.getCell(7).value = { formula: 'SUM(G5:G16)' };
-      totRow2.getCell(8).value = { formula: 'SUM(H5:H16)' };
-      totRow2.getCell(9).value = { formula: 'IF(G17>0,(D17+F17)/G17,0)' };
-      totRow2.getCell(10).value = { formula: 'SUM(J5:J16)' };
-      totRow2.font = { bold: true };
-      [3, 4, 5, 6, 7].forEach(col => { totRow2.getCell(col).numFmt = '#,##0'; });
-      [8, 9].forEach(col => { totRow2.getCell(col).numFmt = '0.00%'; });
-      totRow2.eachCell((c, col) => {
-        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_SOFT } };
-        c.border = BORDER_THIN;
-        c.alignment = {
-          horizontal: col === 10 ? 'center' : (col <= 2 ? 'left' : 'right'),
-          vertical: 'middle'
-        };
-      });
-
-      const fname = `Rekap_Tahunan_STS_${d.yr}.xlsx`;
-      await downloadWorkbook(wb, fname);
-      showToast(`File ${fname} berhasil diunduh.`, 'success');
+      await downloadWorkbook(wb, `Laporan_Pimpinan_PKB_BBNKB_${d.yr}.xlsx`);
+      showToast(`Laporan Pimpinan Excel Tahun ${d.yr} berhasil diunduh.`, 'success');
     }
 
     async function exportWilayahToExcel() {
@@ -4435,50 +4498,34 @@
       const yr = state.wilayahYear || '2026';
       const rows = getCompleteRegionalRowsForYear(yr);
       const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet(`Realisasi_Wilayah_${yr}`);
-      ws.columns = [
-        { header: 'Rank', key: 'rank', width: 8 },
-        { header: 'Wilayah', key: 'wilayah', width: 24 },
-        { header: 'Target PKB (Rp)', key: 'pkbTarget', width: 20 },
-        { header: 'Realisasi PKB (Rp)', key: 'pkbJumlah', width: 20 },
-        { header: 'PKB (%)', key: 'pkbPersen', width: 12 },
-        { header: 'Target BBNKB (Rp)', key: 'bbnTarget', width: 20 },
-        { header: 'Realisasi BBNKB (Rp)', key: 'bbnJumlah', width: 20 },
-        { header: 'BBNKB (%)', key: 'bbnPersen', width: 12 },
-        { header: 'Total Realisasi (Rp)', key: 'totalReal', width: 22 },
-        { header: 'Capaian (%)', key: 'totalPct', width: 14 }
-      ];
-      ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF12A9D2' } };
+      const ws = wb.addWorksheet(`Wilayah_${yr}`);
 
-      rows.forEach((r, idx) => {
-        const row = ws.addRow({
-          rank: idx + 1,
-          wilayah: r.wilayah,
-          pkbTarget: r.pkbTarget,
-          pkbJumlah: r.pkbJumlah,
-          pkbPersen: r.pkbPersen / 100,
-          bbnTarget: r.bbnTarget,
-          bbnJumlah: r.bbnJumlah,
-          bbnPersen: r.bbnPersen / 100,
-          totalReal: r.totalReal,
-          totalPct: r.totalPct / 100
-        });
+      ws.addRow([state.settings.instansi]);
+      ws.addRow([`REKAPITULASI REALISASI PKB & BBNKB PER KABUPATEN / KOTA TAHUN ${yr}`]);
+      ws.addRow([]);
+      ws.addRow(['Rank', 'Wilayah', 'Target PKB', 'Realisasi PKB', 'Capaian PKB (%)', 'Target BBNKB', 'Realisasi BBNKB', 'Capaian BBNKB (%)', 'Total Gabungan', 'Capaian Total (%)']);
+      ws.getRow(1).font = { bold: true, size: 13 };
+      ws.getRow(4).font = { bold: true };
+
+      rows.forEach((r, i) => {
+        const row = ws.addRow([i + 1, r.wilayah, r.pkbTarget, r.pkbJumlah, Number(r.pkbPersen.toFixed(2)), r.bbnTarget, r.bbnJumlah, Number(r.bbnPersen.toFixed(2)), r.totalReal, Number(r.totalPct.toFixed(2))]);
         [3, 4, 6, 7, 9].forEach(c => { row.getCell(c).numFmt = '#,##0'; });
-        [5, 8, 10].forEach(c => { row.getCell(c).numFmt = '0.00%'; });
       });
+      ws.columns = [{ width: 7 }, { width: 24 }, { width: 18 }, { width: 18 }, { width: 15 }, { width: 18 }, { width: 18 }, { width: 15 }, { width: 20 }, { width: 16 }];
 
-      const fname = `Rekap_Realisasi_Wilayah_${yr}.xlsx`;
-      await downloadWorkbook(wb, fname);
-      showToast(`File ${fname} berhasil diunduh.`, 'success');
+      await downloadWorkbook(wb, `Rekap_Realisasi_Wilayah_${yr}.xlsx`);
+      showToast(`Excel Realisasi Wilayah Tahun ${yr} berhasil diunduh.`, 'success');
     }
 
-    function printHTMLViaIframe(htmlContent) {
-      const oldFrame = document.getElementById('sigis-print-frame');
+    // =========================================================================
+    // CETAK / DOWNLOAD LAPORAN PDF (ANTI POP-UP BLOCKER VIA IFRAME TERSEMBUNYI)
+    // =========================================================================
+    function printHtmlViaIframe(htmlContent) {
+      const oldFrame = document.getElementById('sigis-print-iframe');
       if (oldFrame) oldFrame.remove();
 
       const iframe = document.createElement('iframe');
-      iframe.id = 'sigis-print-frame';
+      iframe.id = 'sigis-print-iframe';
       iframe.style.position = 'fixed';
       iframe.style.right = '0';
       iframe.style.bottom = '0';
@@ -4499,266 +4546,385 @@
         } catch (err) {
           showToast('Gagal membuka dialog cetak PDF: ' + err.message, 'error');
         }
-      }, 300);
+      }, 350);
     }
 
     function downloadExecutiveReportPDF() {
       const d = getAnnualMonthlyData(state.annualYear);
-      const pkbPokokPct = d.grandTotal > 0 ? ((d.totPkbPokok / d.grandTotal) * 100).toFixed(2) : '0.00';
-      const pkbDendaPct = d.grandTotal > 0 ? ((d.totPkbDenda / d.grandTotal) * 100).toFixed(2) : '0.00';
-      const bbnPokokPct = d.grandTotal > 0 ? ((d.totBbnPokok / d.grandTotal) * 100).toFixed(2) : '0.00';
-      const bbnDendaPct = d.grandTotal > 0 ? ((d.totBbnDenda / d.grandTotal) * 100).toFixed(2) : '0.00';
-      const dendaPctTot = d.grandTotal > 0 ? ((d.totDenda / d.grandTotal) * 100).toFixed(2) : '0.00';
+      const pkbPct = d.grandTotal > 0 ? ((d.totPkb / d.grandTotal) * 100).toFixed(2) : '0.00';
+      const bbnPct = d.grandTotal > 0 ? ((d.totBbn / d.grandTotal) * 100).toFixed(2) : '0.00';
+      const dendaPct = d.grandTotal > 0 ? ((d.totDenda / d.grandTotal) * 100).toFixed(2) : '0.00';
+      const todayStr = formatDateFullID(new Date().toISOString().slice(0, 10));
 
-      const trs = d.months.map(m => {
+      const rowsHtml = d.months.map(m => {
         const kontrib = d.grandTotal > 0 ? ((m.totalBulan / d.grandTotal) * 100).toFixed(2) : '0.00';
         const rasio = m.totalBulan > 0 ? (((m.pkbDenda + m.bbnDenda) / m.totalBulan) * 100).toFixed(2) : '0.00';
         return `
-        <tr>
-          <td class="c">${m.no}</td>
-          <td><b>${m.nama}</b></td>
-          <td class="r">${formatNum(m.pkbPokok)}</td>
-          <td class="r">${formatNum(m.pkbDenda)}</td>
-          <td class="r">${formatNum(m.bbnPokok)}</td>
-          <td class="r">${formatNum(m.bbnDenda)}</td>
-          <td class="r"><b>${formatNum(m.totalBulan)}</b></td>
-          <td class="r">${kontrib}%</td>
-          <td class="r">${rasio}%</td>
-          <td class="c">${m.hariScan}</td>
-        </tr>`;
+          <tr>
+            <td style="text-align:center;">${m.no}</td>
+            <td style="font-weight:600;">${m.nama}</td>
+            <td style="text-align:right;">${formatNum(m.pkbPokok)}</td>
+            <td style="text-align:right;">${formatNum(m.pkbDenda)}</td>
+            <td style="text-align:right;">${formatNum(m.bbnPokok)}</td>
+            <td style="text-align:right;">${formatNum(m.bbnDenda)}</td>
+            <td style="text-align:right;font-weight:700;">${formatNum(m.totalBulan)}</td>
+            <td style="text-align:right;">${kontrib}%</td>
+            <td style="text-align:right;">${rasio}%</td>
+            <td style="text-align:center;">${m.hariScan}</td>
+          </tr>`;
       }).join('');
 
       const html = `<!DOCTYPE html>
-      <html lang="id"><head><meta charset="UTF-8"><title>Laporan Pimpinan STS ${d.yr}</title>
+      <html lang="id"><head><meta charset="UTF-8"><title>Laporan Pimpinan Tahun ${d.yr}</title>
       <style>
         @page { size: A4 landscape; margin: 12mm; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #1E293B; margin: 0; padding: 8px; }
-        .kop { border-bottom: 2.5px solid #4C1D95; padding-bottom: 8px; margin-bottom: 12px; }
-        .kop h2 { margin: 0; font-size: 16px; color: #4C1D95; letter-spacing: 0.3px; }
-        .kop p { margin: 3px 0 0; font-size: 11px; color: #475569; font-style: italic; }
-        .section-title { background: #4C1D95; color: #fff; font-size: 11px; font-weight: bold; padding: 6px 10px; margin-top: 10px; }
+        body { font-family: Arial, sans-serif; color: #1E293B; font-size: 11px; margin: 0; }
+        .header { text-align: center; border-bottom: 2.5px solid #1E293B; padding-bottom: 8px; margin-bottom: 12px; }
+        .header h2 { margin: 0; font-size: 15px; text-transform: uppercase; }
+        .header p { margin: 3px 0 0; font-size: 11px; color: #475569; }
+        .summary { display: flex; gap: 10px; margin-bottom: 12px; }
+        .card { flex: 1; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px 10px; background: #F8FAFC; }
+        .card .lbl { font-size: 10px; color: #64748B; text-transform: uppercase; font-weight: 700; }
+        .card .val { font-size: 14px; font-weight: 800; margin-top: 3px; }
         table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
         th, td { border: 1px solid #CBD5E1; padding: 5px 7px; }
-        th { background: #4C1D95; color: #fff; text-align: center; }
-        .sub-th { background: #EDE9FE; color: #1E293B; font-weight: bold; }
-        .r { text-align: right; font-variant-numeric: tabular-nums; }
-        .c { text-align: center; }
-        tfoot tr { background: #EDE9FE; font-weight: bold; }
-        .sig-wrap { margin-top: 22px; display: flex; justify-content: flex-end; }
-        .sig { width: 280px; text-align: center; font-size: 11px; }
+        th { background: #E6F7FC; color: #0F172A; font-weight: 700; text-transform: uppercase; font-size: 9.5px; }
+        tfoot td { background: #F1F5F9; font-weight: 800; }
+        .sign-wrap { margin-top: 18px; display: flex; justify-content: flex-end; }
+        .sign-box { width: 260px; text-align: center; }
+        .sign-space { height: 52px; }
       </style></head><body>
-        <div class="kop">
-          <h2>REKAPITULASI PENDAPATAN STS PKB &amp; BBNKB TAHUN ${d.yr}</h2>
-          <p>${state.settings.instansi} | Periode: Januari s.d. Desember ${d.yr}</p>
+        <div class="header">
+          <h2>${state.settings.instansi}</h2>
+          <p>LAPORAN PIMPINAN REKAPITULASI PENERIMAAN PKB &amp; BBNKB (JANUARI S.D. DESEMBER ${d.yr})</p>
         </div>
-
-        <div class="section-title">RINGKASAN KESELURUHAN TAHUNAN (JANUARI S.D. DESEMBER ${d.yr})</div>
-        <table>
-          <thead><tr><th class="sub-th" style="text-align:left">Uraian Pendapatan</th><th class="sub-th" style="text-align:right;width:28%">Jumlah (Rp)</th><th class="sub-th" style="text-align:right;width:18%">Proporsi (%)</th></tr></thead>
-          <tbody>
-            <tr><td>TOTAL PENDAPATAN PKB POKOK</td><td class="r">${formatNum(d.totPkbPokok)}</td><td class="r">${pkbPokokPct}%</td></tr>
-            <tr><td>TOTAL PENDAPATAN DENDA PKB</td><td class="r">${formatNum(d.totPkbDenda)}</td><td class="r">${pkbDendaPct}%</td></tr>
-            <tr><td>TOTAL PENDAPATAN BBNKB POKOK</td><td class="r">${formatNum(d.totBbnPokok)}</td><td class="r">${bbnPokokPct}%</td></tr>
-            <tr><td>TOTAL PENDAPATAN DENDA BBNKB</td><td class="r">${formatNum(d.totBbnDenda)}</td><td class="r">${bbnDendaPct}%</td></tr>
-          </tbody>
-          <tfoot><tr><td>GRAND TOTAL KESELURUHAN (PKB + BBNKB)</td><td class="r">${formatNum(d.grandTotal)}</td><td class="r">100.00%</td></tr></tfoot>
-        </table>
-
-        <div class="section-title">RINCIAN REKAPITULASI BULANAN (JANUARI S.D. DESEMBER ${d.yr})</div>
+        <div class="summary">
+          <div class="card"><div class="lbl">Total PKB (${pkbPct}%)</div><div class="val">Rp ${formatNum(d.totPkb)}</div></div>
+          <div class="card"><div class="lbl">Total BBNKB (${bbnPct}%)</div><div class="val">Rp ${formatNum(d.totBbn)}</div></div>
+          <div class="card"><div class="lbl">Total Denda (${dendaPct}%)</div><div class="val">Rp ${formatNum(d.totDenda)}</div></div>
+          <div class="card"><div class="lbl">Grand Total Tahun ${d.yr}</div><div class="val">Rp ${formatNum(d.grandTotal)}</div></div>
+        </div>
         <table>
           <thead>
             <tr>
-              <th>No</th><th>Bulan</th><th>Pendapatan PKB (Rp)</th><th>Denda PKB (Rp)</th>
-              <th>Pendapatan BBNKB (Rp)</th><th>Denda BBNKB (Rp)</th><th>Total Bulanan (Rp)</th>
+              <th>No</th><th>Bulan</th><th>Pokok PKB (Rp)</th><th>Denda PKB (Rp)</th>
+              <th>Pokok BBNKB (Rp)</th><th>Denda BBNKB (Rp)</th><th>Total Bulanan (Rp)</th>
               <th>Kontribusi (%)</th><th>Rasio Denda (%)</th><th>Hari Scan</th>
             </tr>
           </thead>
-          <tbody>${trs}</tbody>
+          <tbody>${rowsHtml}</tbody>
           <tfoot>
             <tr>
               <td colspan="2">TOTAL KESELURUHAN (${d.yr})</td>
-              <td class="r">${formatNum(d.totPkbPokok)}</td>
-              <td class="r">${formatNum(d.totPkbDenda)}</td>
-              <td class="r">${formatNum(d.totBbnPokok)}</td>
-              <td class="r">${formatNum(d.totBbnDenda)}</td>
-              <td class="r">${formatNum(d.grandTotal)}</td>
-              <td class="r">100.00%</td>
-              <td class="r">${dendaPctTot}%</td>
-              <td class="c">${d.totalHari}</td>
+              <td style="text-align:right;">${formatNum(d.totPkbPokok)}</td>
+              <td style="text-align:right;">${formatNum(d.totPkbDenda)}</td>
+              <td style="text-align:right;">${formatNum(d.totBbnPokok)}</td>
+              <td style="text-align:right;">${formatNum(d.totBbnDenda)}</td>
+              <td style="text-align:right;">${formatNum(d.grandTotal)}</td>
+              <td style="text-align:right;">100.00%</td>
+              <td style="text-align:right;">${dendaPct}%</td>
+              <td style="text-align:center;">${d.totalHari}</td>
             </tr>
           </tfoot>
         </table>
-
-        <div class="sig-wrap">
-          <div class="sig">
-            <div>Gorontalo, ${formatDateFullID(new Date().toISOString().slice(0, 10))}</div>
-            <div style="margin-top:4px">${state.settings.pejabatJabatan}</div>
-            <div style="height:56px"></div>
-            <div><b><u>${state.settings.pejabatNama}</u></b></div>
+        <div class="sign-wrap">
+          <div class="sign-box">
+            <div>Gorontalo, ${todayStr}</div>
+            <div style="font-weight:700;margin-top:2px;">${state.settings.pejabatJabatan}</div>
+            <div class="sign-space"></div>
+            <div style="font-weight:800;text-decoration:underline;">${state.settings.pejabatNama}</div>
             ${state.settings.pejabatNip ? `<div>NIP. ${state.settings.pejabatNip}</div>` : ''}
           </div>
         </div>
       </body></html>`;
 
-      printHTMLViaIframe(html);
+      printHtmlViaIframe(html);
     }
 
     function downloadWilayahPDF() {
       const yr = state.wilayahYear || '2026';
       const rows = getCompleteRegionalRowsForYear(yr);
-      const trs = rows.map((r, i) => `
-        <tr><td class="c">#${i + 1}</td><td><b>${r.wilayah}</b></td>
-        <td class="r">${formatNum(r.pkbJumlah)}</td><td class="r">${r.pkbPersen.toFixed(2)}%</td>
-        <td class="r">${formatNum(r.bbnJumlah)}</td><td class="r">${r.bbnPersen.toFixed(2)}%</td>
-        <td class="r"><b>${formatNum(r.totalReal)}</b></td><td class="r"><b>${r.totalPct.toFixed(2)}%</b></td></tr>`).join('');
-      const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Realisasi Wilayah ${yr}</title>
-        <style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;padding:8px;color:#111}h2{margin:0;color:#12A9D2}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:11px}th,td{border:1px solid #cbd5e1;padding:6px 8px}th{background:#12A9D2;color:#fff}.r{text-align:right}.c{text-align:center}</style>
-        </head><body>
-        <h2>REALISASI PKB &amp; BBNKB PER KABUPATEN / KOTA TAHUN ${yr}</h2>
-        <div style="font-size:11px;color:#475569;margin-top:4px">${state.settings.instansi}</div>
-        <table><thead><tr><th>Rank</th><th>Wilayah</th><th>Realisasi PKB</th><th>PKB %</th><th>Realisasi BBNKB</th><th>BBNKB %</th><th>Total Gabungan</th><th>Capaian %</th></tr></thead>
-        <tbody>${trs}</tbody></table>
-        </body></html>`;
-      printHTMLViaIframe(html);
+      const todayStr = formatDateFullID(new Date().toISOString().slice(0, 10));
+      const pkbT = rows.reduce((s, r) => s + r.pkbTarget, 0);
+      const pkbR = rows.reduce((s, r) => s + r.pkbJumlah, 0);
+      const bbnT = rows.reduce((s, r) => s + r.bbnTarget, 0);
+      const bbnR = rows.reduce((s, r) => s + r.bbnJumlah, 0);
+      const totR = pkbR + bbnR;
+      const totPct = (pkbT + bbnT) > 0 ? ((totR / (pkbT + bbnT)) * 100).toFixed(2) : '0.00';
+
+      const rowsHtml = rows.map((r, i) => `
+        <tr>
+          <td style="text-align:center;font-weight:700;">#${i + 1}</td>
+          <td style="font-weight:700;">${r.wilayah}</td>
+          <td style="text-align:right;">${formatNum(r.pkbTarget)}</td>
+          <td style="text-align:right;">${formatNum(r.pkbJumlah)}</td>
+          <td style="text-align:right;font-weight:700;">${r.pkbPersen.toFixed(2)}%</td>
+          <td style="text-align:right;">${formatNum(r.bbnTarget)}</td>
+          <td style="text-align:right;">${formatNum(r.bbnJumlah)}</td>
+          <td style="text-align:right;font-weight:700;">${r.bbnPersen.toFixed(2)}%</td>
+          <td style="text-align:right;font-weight:800;">${formatNum(r.totalReal)}</td>
+          <td style="text-align:right;font-weight:800;">${r.totalPct.toFixed(2)}%</td>
+        </tr>`).join('');
+
+      const html = `<!DOCTYPE html>
+      <html lang="id"><head><meta charset="UTF-8"><title>Laporan Realisasi Wilayah ${yr}</title>
+      <style>
+        @page { size: A4 landscape; margin: 12mm; }
+        body { font-family: Arial, sans-serif; color: #1E293B; font-size: 11px; margin: 0; }
+        .header { text-align: center; border-bottom: 2.5px solid #1E293B; padding-bottom: 8px; margin-bottom: 14px; }
+        .header h2 { margin: 0; font-size: 15px; text-transform: uppercase; }
+        .header p { margin: 3px 0 0; font-size: 11px; color: #475569; }
+        table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+        th, td { border: 1px solid #CBD5E1; padding: 6px 7px; }
+        th { background: #E6F7FC; font-weight: 700; text-transform: uppercase; font-size: 9.5px; }
+        tfoot td { background: #F1F5F9; font-weight: 800; }
+        .sign-wrap { margin-top: 22px; display: flex; justify-content: flex-end; }
+        .sign-box { width: 260px; text-align: center; }
+        .sign-space { height: 52px; }
+      </style></head><body>
+        <div class="header">
+          <h2>${state.settings.instansi}</h2>
+          <p>REKAPITULASI REALISASI PKB &amp; BBNKB PER KABUPATEN / KOTA TAHUN ${yr}</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th><th>Wilayah</th><th>Target PKB</th><th>Realisasi PKB</th><th>PKB %</th>
+              <th>Target BBNKB</th><th>Realisasi BBNKB</th><th>BBNKB %</th><th>Total Gabungan</th><th>Capaian %</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">TOTAL PROVINSI GORONTALO</td>
+              <td style="text-align:right;">${formatNum(pkbT)}</td>
+              <td style="text-align:right;">${formatNum(pkbR)}</td>
+              <td style="text-align:right;">${pkbT > 0 ? ((pkbR / pkbT) * 100).toFixed(2) : '0.00'}%</td>
+              <td style="text-align:right;">${formatNum(bbnT)}</td>
+              <td style="text-align:right;">${formatNum(bbnR)}</td>
+              <td style="text-align:right;">${bbnT > 0 ? ((bbnR / bbnT) * 100).toFixed(2) : '0.00'}%</td>
+              <td style="text-align:right;">${formatNum(totR)}</td>
+              <td style="text-align:right;">${totPct}%</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="sign-wrap">
+          <div class="sign-box">
+            <div>Gorontalo, ${todayStr}</div>
+            <div style="font-weight:700;margin-top:2px;">${state.settings.pejabatJabatan}</div>
+            <div class="sign-space"></div>
+            <div style="font-weight:800;text-decoration:underline;">${state.settings.pejabatNama}</div>
+            ${state.settings.pejabatNip ? `<div>NIP. ${state.settings.pejabatNip}</div>` : ''}
+          </div>
+        </div>
+      </body></html>`;
+
+      printHtmlViaIframe(html);
     }
 
     // =========================================================================
-    // PENGATURAN SISTEM & GANTI PASSWORD
+    // PENGATURAN SISTEM & EVENT LISTENERS
     // =========================================================================
     function populateSettingsForm() {
-      const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-      setV('setting-gemini-key', state.settings.geminiApiKey);
-      setV('setting-instansi', state.settings.instansi);
-      setV('setting-pejabat-nama', state.settings.pejabatNama);
-      setV('setting-pejabat-jabatan', state.settings.pejabatJabatan);
-      setV('setting-pejabat-nip', state.settings.pejabatNip);
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setVal('setting-gemini-key', state.settings.geminiApiKey);
+      setVal('setting-instansi', state.settings.instansi);
+      setVal('setting-pejabat-nama', state.settings.pejabatNama);
+      setVal('setting-pejabat-jabatan', state.settings.pejabatJabatan);
+      setVal('setting-pejabat-nip', state.settings.pejabatNip);
     }
-
-    async function handleSettingsSave(e) {
-      e.preventDefault();
-      state.settings.geminiApiKey = document.getElementById('setting-gemini-key').value.trim();
-      state.settings.instansi = document.getElementById('setting-instansi').value.trim() || DEFAULT_SETTINGS.instansi;
-      state.settings.pejabatNama = document.getElementById('setting-pejabat-nama').value.trim() || DEFAULT_SETTINGS.pejabatNama;
-      state.settings.pejabatJabatan = document.getElementById('setting-pejabat-jabatan').value.trim() || DEFAULT_SETTINGS.pejabatJabatan;
-      state.settings.pejabatNip = document.getElementById('setting-pejabat-nip').value.trim();
-      saveLocal();
-
-      if (!IS_PREVIEW) {
-        const res = await callGAS({
-          action: 'saveSettings',
-          GEMINI_API_KEY: state.settings.geminiApiKey,
-          NAMA_INSTANSI: state.settings.instansi,
-          NAMA_PEJABAT: state.settings.pejabatNama,
-          JABATAN_PEJABAT: state.settings.pejabatJabatan,
-          NIP_PEJABAT: state.settings.pejabatNip
-        });
-        if (!res || !res.success) {
-          showToast((res && res.message) || 'Gagal menyimpan pengaturan ke server.', 'error');
-          return;
-        }
-      }
-      updateCameraApiStatus();
-      showToast('Pengaturan sistem berhasil disimpan.', 'success');
-    }
-
-    async function handlePasswordChange(e) {
-      e.preventDefault();
-      const oldPassword = document.getElementById('pwd-old').value;
-      const newPassword = document.getElementById('pwd-new').value;
-      if (IS_PREVIEW) {
-        showToast('Password diperbarui (simulasi Mode Preview).', 'success');
-        e.target.reset();
-        return;
-      }
-      const res = await callGAS({
-        action: 'changePassword',
-        username: (state.user && state.user.username) || 'admin',
-        oldPassword,
-        newPassword
-      });
-      if (res && res.success) {
-        showToast('Password Admin berhasil diperbarui.', 'success');
-        e.target.reset();
-      } else {
-        showToast((res && res.message) || 'Gagal mengganti password.', 'error');
-      }
-    }
-
-    // =========================================================================
-    // INISIALISASI APLIKASI (AMAN UNTUK PREVIEW & DEPLOY BLOGGER)
-    // =========================================================================
-    let appInitialized = false;
 
     function initApp() {
-      if (appInitialized) return;
-      appInitialized = true;
-
       loadLocal();
-      populatePeriodDropdown();
-      populateSettingsForm();
       updateAuthUI();
+      populatePeriodDropdown();
 
-      const modeText = document.getElementById('login-mode-text');
-      if (modeText) {
-        modeText.textContent = 'SiGIS-PAD Sistem Informasi Gerakan Intensifikasi dan Sinergi Pendapatan Daerah';
-      }
-
-      // Event listeners form & tombol
+      // Login form & toggle password
       document.getElementById('login-form')?.addEventListener('submit', handleLoginSubmit);
       document.getElementById('toggle-pwd-btn')?.addEventListener('click', () => {
         const pwd = document.getElementById('login-password');
         if (pwd) pwd.type = pwd.type === 'password' ? 'text' : 'password';
       });
-      document.getElementById('manual-sts-form')?.addEventListener('submit', handleManualSubmit);
-      document.getElementById('edit-sts-form')?.addEventListener('submit', handleEditSubmit);
-      document.getElementById('wilayah-manual-form')?.addEventListener('submit', handleWilayahManualSubmit);
-      document.getElementById('settings-api-form')?.addEventListener('submit', handleSettingsSave);
-      document.getElementById('settings-pwd-form')?.addEventListener('submit', handlePasswordChange);
+
+      // Tutup kalender jika klik di luar popover
+      document.addEventListener('click', e => {
+        const wrap = document.getElementById('period-calendar-wrap');
+        const pop = document.getElementById('period-calendar-popover');
+        if (wrap && pop && !wrap.contains(e.target)) {
+          pop.classList.add('hidden');
+        }
+      });
 
       // Upload batch STS PDF / gambar
       const batchInput = document.getElementById('batch-file-input');
       const dropzone = document.getElementById('dropzone');
-      batchInput?.addEventListener('change', e => { handleBatchFiles(e.target.files); e.target.value = ''; });
+      batchInput?.addEventListener('change', e => {
+        const selectedFiles = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (selectedFiles.length) handleBatchFiles(selectedFiles);
+      });
       if (dropzone) {
         dropzone.addEventListener('click', e => {
-          if (e.target && e.target.closest('button')) return;
+          if (e.target && (e.target === batchInput || e.target.closest('button'))) return;
           batchInput?.click();
         });
         dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('border-[#4B5FFA]'); });
         dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-[#4B5FFA]'));
-        dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('border-[#4B5FFA]'); handleBatchFiles(e.dataTransfer.files); });
+        dropzone.addEventListener('drop', e => {
+          e.preventDefault();
+          dropzone.classList.remove('border-[#4B5FFA]');
+          const droppedFiles = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+          if (droppedFiles.length) handleBatchFiles(droppedFiles);
+        });
       }
 
       // Upload PDF Realisasi Wilayah
       const wilInput = document.getElementById('wilayah-pdf-input');
       const wilDrop = document.getElementById('wilayah-dropzone');
-      wilInput?.addEventListener('change', e => { if (e.target.files[0]) handleWilayahPDF(e.target.files[0]); e.target.value = ''; });
+      wilInput?.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (file) handleWilayahPDF(file);
+      });
       if (wilDrop) {
         wilDrop.addEventListener('click', () => wilInput?.click());
         wilDrop.addEventListener('dragover', e => { e.preventDefault(); wilDrop.classList.add('border-[#4B5FFA]'); });
         wilDrop.addEventListener('dragleave', () => wilDrop.classList.remove('border-[#4B5FFA]'));
-        wilDrop.addEventListener('drop', e => { e.preventDefault(); wilDrop.classList.remove('border-[#4B5FFA]'); if (e.dataTransfer.files[0]) handleWilayahPDF(e.dataTransfer.files[0]); });
+        wilDrop.addEventListener('drop', e => {
+          e.preventDefault();
+          wilDrop.classList.remove('border-[#4B5FFA]');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleWilayahPDF(file);
+        });
       }
 
-      // Tutup kalender saat klik di luar
-      document.addEventListener('click', e => {
-        const wrap = document.getElementById('period-calendar-wrap');
-        const pop = document.getElementById('period-calendar-popover');
-        if (wrap && pop && !wrap.contains(e.target)) pop.classList.add('hidden');
+      // Form Input Manual STS
+      document.getElementById('manual-sts-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!requireAdmin('menambah data STS')) return;
+        const rec = normalizeRecord({
+          jenis: document.getElementById('man-jenis').value,
+          tanggal: document.getElementById('man-tanggal').value,
+          pokok: document.getElementById('man-pokok').value,
+          denda: document.getElementById('man-denda').value,
+          total: document.getElementById('man-total').value,
+          file: 'input-manual'
+        });
+        await saveRecordData(rec, true);
+        state.activePeriod = rec.periode;
+        state.sessionLogs.push({ ok: true, fileName: 'Input Manual', rec });
+        saveLocal();
+        populatePeriodDropdown();
+        renderAllViews();
+        e.target.reset();
+        updateManualValidation();
+        showToast(`Data STS ${rec.jenis} (${formatDateFullID(rec.tanggal)}) berhasil disimpan.`, 'success');
       });
 
+      // Form Edit Data STS
+      document.getElementById('edit-sts-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const oldId = document.getElementById('edit-id').value;
+        const updated = normalizeRecord({
+          jenis: document.getElementById('edit-jenis').value,
+          tanggal: document.getElementById('edit-tanggal').value,
+          pokok: document.getElementById('edit-pokok').value,
+          denda: document.getElementById('edit-denda').value,
+          total: document.getElementById('edit-total').value
+        });
+        if (oldId && oldId !== updated.id) {
+          state.records = state.records.filter(r => r.id !== oldId);
+          if (!IS_PREVIEW) {
+            try { await callGAS({ action: 'deleteRecord', id: oldId }); } catch (ignore) {}
+          }
+        }
+        await saveRecordData(updated, false);
+        closeEditModal();
+        showToast('Perubahan data STS berhasil disimpan.', 'success');
+      });
+
+      // Form Input / Edit Realisasi Wilayah
+      document.getElementById('wilayah-manual-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const item = {
+          tahun: document.getElementById('wm-tahun').value.trim(),
+          wilayah: document.getElementById('wm-wilayah').value,
+          pkbTarget: document.getElementById('wm-pkb-target').value,
+          pkbJumlah: document.getElementById('wm-pkb-jumlah').value,
+          pkbPokok: document.getElementById('wm-pkb-pokok').value,
+          pkbDenda: document.getElementById('wm-pkb-denda').value,
+          bbnTarget: document.getElementById('wm-bbn-target').value,
+          bbnJumlah: document.getElementById('wm-bbn-jumlah').value,
+          bbnPokok: document.getElementById('wm-bbn-pokok').value,
+          bbnDenda: document.getElementById('wm-bbn-denda').value,
+          file: 'input-manual'
+        };
+        state.wilayahYear = item.tahun;
+        await saveRegionalBatchData([item]);
+        closeWilayahModal();
+        showToast(`Realisasi ${item.wilayah} berhasil disimpan.`, 'success');
+      });
+
+      // Form Pengaturan API & Pejabat
+      document.getElementById('settings-api-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!requireAdmin('menyimpan pengaturan')) return;
+        state.settings.geminiApiKey = document.getElementById('setting-gemini-key').value.trim();
+        state.settings.instansi = document.getElementById('setting-instansi').value.trim() || DEFAULT_SETTINGS.instansi;
+        state.settings.pejabatNama = document.getElementById('setting-pejabat-nama').value.trim() || DEFAULT_SETTINGS.pejabatNama;
+        state.settings.pejabatJabatan = document.getElementById('setting-pejabat-jabatan').value.trim() || DEFAULT_SETTINGS.pejabatJabatan;
+        state.settings.pejabatNip = document.getElementById('setting-pejabat-nip').value.trim();
+        saveLocal();
+        if (!IS_PREVIEW) {
+          try {
+            await callGAS({
+              action: 'saveSettings',
+              GEMINI_API_KEY: state.settings.geminiApiKey,
+              NAMA_INSTANSI: state.settings.instansi,
+              NAMA_PEJABAT: state.settings.pejabatNama,
+              JABATAN_PEJABAT: state.settings.pejabatJabatan,
+              NIP_PEJABAT: state.settings.pejabatNip
+            });
+          } catch (ignore) {}
+        }
+        updateCameraApiStatus();
+        showToast('Pengaturan sistem berhasil disimpan.', 'success');
+      });
+
+      // Form Ganti Password Admin
+      document.getElementById('settings-pwd-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!requireAdmin('mengganti password')) return;
+        const oldPassword = document.getElementById('pwd-old').value;
+        const newPassword = document.getElementById('pwd-new').value;
+        if (IS_PREVIEW) {
+          showToast('Ganti password aktif setelah deploy ke Google Sheets (IS_PREVIEW = false).', 'info');
+          e.target.reset();
+          return;
+        }
+        try {
+          const res = await callGAS({ action: 'changePassword', username: state.user.username, oldPassword, newPassword });
+          if (res && res.success) {
+            showToast('Password Admin berhasil diperbarui.', 'success');
+            e.target.reset();
+          } else {
+            showToast((res && res.message) || 'Gagal memperbarui password.', 'error');
+          }
+        } catch (err) {
+          showToast('Error: ' + err.message, 'error');
+        }
+      });
+
+      // Render awal & mulai interval sinkronisasi Running Text
       switchPage('dashboard', true);
       renderAllViews();
 
-      // Sinkronkan live saat mode produksi Blogger
+      setInterval(syncDashboardRankWithRunningText, 350);
+      setInterval(updateRunningText, 60000);
+
       if (!IS_PREVIEW) {
         syncFromServer(true, true);
       }
-
-      // Perbarui jam live pada running text tiap 60 detik
-      setInterval(updateRunningText, 60000);
-      // Sinkronkan otomatis tampilan peringkat dashboard dengan kategori yang sedang berjalan di Running Text
-      setInterval(syncDashboardRankWithRunningText, 400);
     }
 
     function safeInitApp() {
@@ -4766,6 +4932,7 @@
         initApp();
       } catch (err) {
         console.error('Init error:', err);
+        showToast('Terjadi kendala saat inisialisasi: ' + err.message, 'error');
       }
     }
 
@@ -4774,16 +4941,6 @@
     } else {
       safeInitApp();
     }
-
-    window.addEventListener('load', () => {
-      safeInitApp();
-      try {
-        renderAllViews();
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      } catch (err) {
-        console.error('Load render error:', err);
-      }
-    });
   </script>
 </body>
 </html>
